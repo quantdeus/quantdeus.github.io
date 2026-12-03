@@ -8,7 +8,8 @@ QuantDeus — экспериментальный холдинг под упра�
 
 📜 **Активный манифест:** `Манифест Неонового Горизонта — QuantDeus v4.0` — `Dropbox /quantdeus/QuantDeus_Manifest_Neon_Horizon_v4.0.pdf`. Все 29 агентов и Vercel Swarm Dispatcher наследуют его через `coordination/civilization-doctrine.json` и реестры агентов.
 
-🌐 **Холдинг:** https://quantdeus.github.io/  
+🌐 **Официальный сайт / основной домен (WordPress production):** https://quantdeus.ru/  
+🪞 **Публичное зеркало GitHub Pages:** https://quantdeus.github.io/  
 ✈️ **Продукт Telegram:** https://quantdeus.github.io/telegram/  
 🧭 **Центр координации:** https://quantdeus.github.io/coordination/  
 🤖 **Команда ИИ:** https://quantdeus.github.io/homunculi/
