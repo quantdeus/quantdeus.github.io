@@ -53,7 +53,7 @@ for (const job of dispatchManifest.jobs || []) {
   const workflowPath = path.join(root,'.github','workflows',job.workflow);
   const workflowText = fs.existsSync(workflowPath) ? fs.readFileSync(workflowPath,'utf8') : '';
   check(Boolean(job.id && job.name && job.cron && job.workflow && workflowText.includes('  workflow_dispatch:')), job.id || 'dispatch-job', 'dispatch job has a real workflow_dispatch executor');
-  check(!/(^|\\n)  schedule:/m.test(workflowText), job.workflow, 'manifest-managed workflow has no independent GitHub schedule trigger');
+  check(!/^  schedule:/m.test(workflowText), job.workflow, 'manifest-managed workflow has no independent GitHub schedule trigger');
 }
 const emhCron = (agentCron.agents || []).find(a=>a.id==='emh');
 check(Boolean(emhCron && /AGENTS\.md/.test(emhCron.mission) && /QA Triad/.test(emhCron.mission) && /Static Smoke/.test(emhCron.mission)), 'emh', 'EMH cron mission binds treatment to AGENTS.md and independent QA/Smoke');
