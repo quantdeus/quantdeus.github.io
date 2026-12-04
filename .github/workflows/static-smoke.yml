@@ -141,9 +141,13 @@ jobs:
           must(!seven.includes('or {"action":"issue"'), 'Seven planner must not directly request Issue mutation');
           must(!seven.includes('or {"action":"pr"'), 'Seven planner must not directly request PR mutation');
 
+          const dispatchManifest=JSON.parse(read('coordination/openclaw-dispatch-schedule.json'));
+          const dailyJob=dispatchManifest.jobs.find(job=>job.id==='daily-swarm-learning');
+          must(Boolean(dailyJob && dailyJob.workflow==='daily-swarm-learning.yml' && dailyJob.cron==='17 6 * * *' && dispatchManifest.scheduler==='openclaw-gateway'), 'daily learning must be scheduled by the OpenClaw Gateway manifest');
           const daily=read('.github/workflows/daily-swarm-learning.yml');
+          must(daily.includes('workflow_dispatch:'), 'daily learning must retain manual/workflow dispatch');
+          must(!/^  schedule:/m.test(daily), 'daily learning must not retain an independent GitHub schedule');
           for(const invariant of [
-            "cron: '17 6 * * *'",
             'contents: read',
             'actions: write',
             'id-token: write',
