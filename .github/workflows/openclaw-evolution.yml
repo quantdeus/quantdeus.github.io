@@ -2,8 +2,6 @@ name: QuantDeus OpenClaw Evolution 🧬
 run-name: "Развитие OpenClaw"
 
 on:
-  schedule:
-    - cron: '31 2 * * *'
   workflow_dispatch:
   push:
     branches: [main]
