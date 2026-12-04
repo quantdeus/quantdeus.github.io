@@ -215,11 +215,12 @@ try {
 } catch {}
 check(marketingStressSyntaxOk, 'emh-marketing-qa-stress.yml', 'embedded Marketing + QA stress JavaScript compiles');
 check(
-  ['unity','synthesis','archivist','herald'].every(id => marketingStressWorkflow.includes("'" + id + "'")) &&
-  marketingStressWorkflow.includes("'coordination/growth/**'") &&
+  marketingStressWorkflow.includes("marketing: ['unity','synthesis','archivist','herald']") &&
+  marketingStressWorkflow.includes("qa: ['qa-syntax','qa-contract','qa-repair']") &&
+  marketingStressWorkflow.includes('workflow_dispatch:') &&
   marketingStressWorkflow.includes('if (counts.fail || counts.degraded) process.exit(1);'),
   'emh-marketing-qa-stress.yml',
-  'all four marketing agents are live-smoked on relevant changes and degraded probes fail closed'
+  'manual bounded stress run covers the four marketing agents and QA triad; degraded probes fail closed'
 );
 
 const expectedDataSkills = [
