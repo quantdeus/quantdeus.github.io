@@ -15,6 +15,8 @@ const hom = readJson('coordination/homunculi.json');
 const doctrine = readJson('coordination/civilization-doctrine.json');
 const startupOrg = readJson('coordination/startup-org.json');
 const agentCron = readJson('coordination/agent-cron-map.json');
+const agentMetaPrompts = readJson('coordination/agent-meta-prompts.json');
+const dispatchManifest = readJson('coordination/openclaw-dispatch-schedule.json');
 const ids = registry.agents.map(a=>a.id);
 const homIds = hom.agents.map(a=>a.id);
 
@@ -40,6 +42,19 @@ check(JSON.stringify([...cronIds].sort()) === JSON.stringify([...ids].sort()), '
 for (const slot of agentCron.agents || []) {
   check(Boolean(slot.workflow && slot.cadence && Array.isArray(slot.utc_hours) && slot.utc_hours.length && slot.mission), slot.id || 'cron-slot', 'agent cron slot has workflow/cadence/hours/mission');
 }
+const metaAgentIds = Object.keys(agentMetaPrompts.agents || {});
+check(agentMetaPrompts.method === 'sherlock-evidence-protocol-v1', 'coordination/agent-meta-prompts.json', 'Sherlock meta-prompt method is versioned');
+check(metaAgentIds.length === ids.length && JSON.stringify([...metaAgentIds].sort()) === JSON.stringify([...ids].sort()), 'coordination/agent-meta-prompts.json', 'all 29 registered agents have exactly one meta-prompt');
+check((registry.agents || []).every(agent => agentMetaPrompts.agents?.[agent.id]?.name === agent.name && String(agentMetaPrompts.agents?.[agent.id]?.meta_prompt || '').length > 100), 'coordination/agent-meta-prompts.json', 'each meta-prompt is grounded in the canonical registered role');
+check((agentMetaPrompts.shared_protocol || []).some(rule => rule.includes('OBSERVE')) && (agentMetaPrompts.observed_failure_patterns || []).length >= 4, 'coordination/agent-meta-prompts.json', 'shared Sherlock protocol includes observed failure lessons');
+check(dispatchManifest.scheduler === 'openclaw-gateway' && dispatchManifest.repository === 'quantdeus/quantdeus.github.io' && dispatchManifest.ref === 'main' && dispatchManifest.timezone === 'UTC', 'coordination/openclaw-dispatch-schedule.json', 'core fleet scheduler manifest has canonical repository/ref/UTC ownership');
+check((dispatchManifest.jobs || []).length === 12 && new Set((dispatchManifest.jobs || []).map(job => job.id)).size === 12, 'coordination/openclaw-dispatch-schedule.json', '12 unique bounded core fleet dispatch jobs are registered');
+for (const job of dispatchManifest.jobs || []) {
+  const workflowPath = path.join(root,'.github','workflows',job.workflow);
+  const workflowText = fs.existsSync(workflowPath) ? fs.readFileSync(workflowPath,'utf8') : '';
+  check(Boolean(job.id && job.name && job.cron && job.workflow && workflowText.includes('  workflow_dispatch:')), job.id || 'dispatch-job', 'dispatch job has a real workflow_dispatch executor');
+  check(!/(^|\\n)  schedule:/m.test(workflowText), job.workflow, 'manifest-managed workflow has no independent GitHub schedule trigger');
+}
 const emhCron = (agentCron.agents || []).find(a=>a.id==='emh');
 check(Boolean(emhCron && /AGENTS\.md/.test(emhCron.mission) && /QA Triad/.test(emhCron.mission) && /Static Smoke/.test(emhCron.mission)), 'emh', 'EMH cron mission binds treatment to AGENTS.md and independent QA/Smoke');
 
@@ -55,6 +70,9 @@ const cognitiveTelegram = fs.readFileSync(path.join(root,'vercel-dispatcher','ap
 const openclawRuntime = fs.readFileSync(path.join(root,'vercel-dispatcher','api','quantdeus','openclaw.js'),'utf8');
 const cronContext = fs.readFileSync(path.join(root,'coordination','cron-context.md'),'utf8');
 const wordpressReadme = fs.readFileSync(path.join(root,'wordpress','README.md'),'utf8');
+const fleetDispatcherSource = fs.readFileSync(path.join(root,'scripts','openclaw-github-dispatch.js'),'utf8');
+const fleetBootstrapSource = fs.readFileSync(path.join(root,'scripts','openclaw-github-dispatch-cron-bootstrap.js'),'utf8');
+const qKryonOpenClawSource = fs.readFileSync(path.join(root,'scripts','q-kryon-openclaw.js'),'utf8');
 check(cognitiveSitePrompt.includes('registry.collective_cognition?.runtime_directive') && cognitiveSitePrompt.includes('Collective cognition:'), 'scripts/site-agent-reply.js', 'website agent prompt consumes canonical collective cognition directive');
 check(
   openclawRuntime.includes("'push', 'pull_request'") &&
@@ -63,6 +81,10 @@ check(
   'pull_request OIDC is accepted for read-only CI probes without granting trusted mutation authority'
 );
 check(cognitiveOpenClawClient.includes('agentRegistry.collective_cognition?.runtime_directive') && cognitiveOpenClawClient.includes('Collective cognition:'), 'scripts/openclaw-office-client.js', 'OpenClaw Office consumes canonical collective cognition directive');
+check(openclawRuntime.includes("agentMetaPromptRegistry.agents?.[agentProfile]") && openclawRuntime.includes('observed_failure_patterns') && openclawRuntime.includes('agentMetaPrompt'), 'vercel-dispatcher/api/quantdeus/openclaw.js', 'trusted OpenClaw runtime injects shared and role-specific meta-prompts');
+check(qKryonOpenClawSource.includes("coordination','agent-meta-prompts.json") && qKryonOpenClawSource.includes('metaPrompt'), 'scripts/q-kryon-openclaw.js', 'local Q/Kryon OpenClaw workspaces receive their registered meta-prompts');
+check(fleetDispatcherSource.includes('workflow_dispatch') && fleetDispatcherSource.includes('QUANTDEUS_GITHUB_TOKEN') && fleetDispatcherSource.includes('duplicate_suppressed') && fleetDispatcherSource.includes('retry-after'), 'scripts/openclaw-github-dispatch.js', 'OpenClaw dispatcher uses a fixed, idempotent and rate-limit-aware workflow dispatch path');
+check(fleetBootstrapSource.includes("'automations', 'create'") && fleetBootstrapSource.includes('--command-argv') && fleetBootstrapSource.includes('--no-deliver'), 'scripts/openclaw-github-dispatch-cron-bootstrap.js', 'Gateway bootstrap installs command jobs without embedding credentials or waking agent turns');
 check(cognitiveTelegram.includes('data.collective_cognition?.runtime_directive') && cognitiveTelegram.includes('Collective cognition:'), 'vercel-dispatcher/api/quantdeus/telegram.js', 'Telegram homunculus prompt consumes canonical collective cognition directive');
 check(
   openclawRuntime.includes("url: 'https://quantdeus.ru/wp-json/easy-mcp-ai/v1/mcp'") &&
