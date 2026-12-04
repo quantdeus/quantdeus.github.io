@@ -410,10 +410,14 @@ test('OpenClaw VST cron is retired while the guarded full-cycle tool remains una
   assert.doesNotMatch(bootstrapSource, /QUANTDEUS_BINGX_VST_BROKER_TOKEN/);
 
   assert.match(openclawSource, /async function retireLegacyVstScheduler/);
-  assert.match(openclawSource, /args: \['automations', 'list', '--all', '--json'\]/);
-  assert.match(openclawSource, /args: \['automations', 'remove', id, '--json'\]/);
+  assert.match(openclawSource, /sqlite3\.connect\('file:' \+ path \+ '\?mode=ro'/);
+  assert.match(openclawSource, /name='cron_jobs'/);
+  assert.match(openclawSource, /glob\.glob\(os\.path\.join\(root, '\*\*', 'jobs\.json'\)/);
+  assert.match(openclawSource, /openclaw_vst_legacy_job_present/);
   assert.match(openclawSource, /quantdeus-vst-cycle\.cjs/);
+  assert.match(openclawSource, /verification_method: 'read-only-sqlite-and-legacy-json-audit'/);
   assert.match(openclawSource, /runtime_maintenance: \{ vst_scheduler_retirement: vstSchedulerRetirement \}/);
+  assert.doesNotMatch(openclawSource, /runCommand\(\{\s*cmd: 'openclaw',\s*args: \['automations', '(?:list|remove)'/);
   // This ordering is the safety boundary: retirement must finish before any model/tool turn.
   assert.ok(
     openclawSource.indexOf('const vstSchedulerRetirement = await retireLegacyVstScheduler') <

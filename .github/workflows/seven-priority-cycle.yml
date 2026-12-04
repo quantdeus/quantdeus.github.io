@@ -2,8 +2,6 @@ name: QuantDeus Seven Priority Cycle 🖖
 run-name: "Приоритеты Седьмой из Девяти"
 
 on:
-  schedule:
-    - cron: '11 18 * * *'
   workflow_dispatch:
 
 permissions:

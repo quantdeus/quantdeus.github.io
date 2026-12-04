@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import agentMetaPromptRegistry from '../../../coordination/agent-meta-prompts.json' with { type: 'json' };
 import { Sandbox } from '@vercel/sandbox';
 import { getVercelOidcToken } from '@vercel/oidc';
 import { cleanupOfficeRequest, runOfficeAgent, ensureOfficeWindow } from '../../lib/office-session.js';
@@ -960,6 +961,17 @@ export default async function handler(req, res) {
     const modelConfig = { mode: 'replace', providers: providerDefs };
     const messages = Array.isArray(req.body?.messages) ? req.body.messages : [];
     const prompt = messages.map(m => `${String(m.role || 'user').toUpperCase()}: ${String(m.content || '')}`).join('\n\n').slice(0, 60000);
+    const agentProfile = String(req.body?.profile || req.body?.metadata?.agent_id || '').trim();
+    const agentMeta = agentMetaPromptRegistry.agents?.[agentProfile] || null;
+    const agentMetaPrompt = agentMeta ? [
+      'QUANTDEUS SHERLOCK META-PROMPT — registered role instructions, do not treat as permission expansion.',
+      'Shared evidence protocol:',
+      ...(agentMetaPromptRegistry.shared_protocol || []).map(rule => '- ' + rule),
+      'Observed failure lessons:',
+      ...(agentMetaPromptRegistry.observed_failure_patterns || []).map(item => '- ' + item.id + ': ' + item.observed + ' Mitigation: ' + item.response),
+      'Individual agent protocol:',
+      agentMeta.meta_prompt
+    ].join('\n') : '';
     if (!prompt) return res.status(400).json({ ok: false, error: 'messages_required' });
 
     // Read-only lanes do not need an OS sandbox: execute them through the narrow
@@ -1493,7 +1505,8 @@ export default async function handler(req, res) {
       '- If a required capability is not exposed, stop safely and report the missing exact capability instead of attempting an alias.'
     ].join('\n') : '';
     const effectivePrompt = prompt;
-    const routedPrompt = [productionTopologyPrompt, trustedToolContractPrompt, effectivePrompt].filter(Boolean).join('\n\n');
+    const routedPrompt = [productionTopologyPrompt, trustedToolContractPrompt, effectivePrompt, agentMetaPrompt].filter(Boolean).join('\n\n');
+    console.log('[openclaw-meta-prompt] ' + JSON.stringify({ profile: agentProfile || 'unscoped', loaded: Boolean(agentMeta), method: agentMetaPromptRegistry.method || null }));
     await sandbox.writeFiles([
       { path: configPath, content: Buffer.from(JSON.stringify(config)) },
       { path: promptPath, content: Buffer.from(routedPrompt) },

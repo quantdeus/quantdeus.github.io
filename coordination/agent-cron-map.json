@@ -1,19 +1,21 @@
 {
   "schema_version": 1,
-  "updated": "2026-11-17",
+  "updated": "2026-12-04",
   "timezone": "UTC",
   "policy": {
     "source_of_truth": "coordination/agents.json",
     "constitutional_core": "coordination/civilization-doctrine.json",
     "adaptive_manifest": "coordination/manifesto-living.md",
-    "rule": "Every registered agent has an explicit role-driven owner. The 16 agent-role cron specialists alternate UTC weekdays across eight daily slots to fit the OpenRouter free-tier request budget; manual dispatch remains available. Each cycle may create at most one bounded observable artifact unless it is a validator.",
+    "rule": "Every registered agent has an explicit role-driven owner. The 16 role specialists retain their alternating UTC slots and one-agent-per-slot invariant. OpenClaw Gateway owns wall-clock scheduling for the core fleet and dispatches bounded GitHub Actions workflow_dispatch jobs from the canonical manifest; those Actions workflows are executors, not schedulers. Manual dispatch remains available. Each cycle may create at most one bounded observable artifact unless it is a validator.",
     "human_agency": "No cron may impersonate people, fabricate community activity, mass-spam, weaken safety/QA, expose secrets, spend money, or make legal/identity commitments.",
     "political_neutrality": "News and civic/political signals are researched descriptively from documented sources; agents do not endorse parties/candidates, target voters, or turn the QuantDeus growth loop into political persuasion.",
     "medbay": "Agents with operational_status=medbay remain registered and testable, but active work is delegated to temporary_delegate until the rejoin condition is met.",
     "wordpress_mcp": "All registered agents inherit the canonical native WordPress MCP target https://quantdeus.ru/wp-json/easy-mcp-ai/v1/mcp through trusted OpenClaw.",
     "wordpress_mcp_access": "Scheduled/autonomous lanes are read-only. Direct WordPress writes require an explicitly owner-authorized trusted task plus configured MCP authorization; missing auth fails closed.",
     "wordpress_mcp_dependency": "WPVibe is not a canonical dependency.",
-    "llm_budget": "OpenRouter free tier: budget scheduled inference conservatively below 50 requests/day and 20 requests/minute. Do not run the full-agent smoke matrix on every push; it is manual-only."
+    "llm_budget": "OpenRouter free tier: budget scheduled inference conservatively below 50 requests/day and 20 requests/minute. Do not run the full-agent smoke matrix on every push; it is manual-only.",
+    "scheduler_owner": "openclaw-gateway",
+    "dispatch_manifest": "coordination/openclaw-dispatch-schedule.json"
   },
   "agents": [
     {
