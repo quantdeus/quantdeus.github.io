@@ -1,0 +1,106 @@
+{
+  "schema_version": 1,
+  "repository": "quantdeus/quantdeus.github.io",
+  "ref": "main",
+  "timezone": "UTC",
+  "scheduler": "openclaw-gateway",
+  "activation": "bootstrap-required",
+  "description": "OpenClaw Gateway owns wall-clock scheduling for the core QuantDeus agent fleet. These short command jobs dispatch bounded GitHub Actions workflow_dispatch runs. Other service-specific workflow schedules are intentionally outside this migration.",
+  "jobs": [
+    {
+      "id": "hourly-openclaw",
+      "name": "QuantDeus GitHub dispatch / hourly OpenClaw",
+      "cron": "0 * * * *",
+      "workflow": "quantdeus-hourly-openclaw.yml",
+      "inputs": {
+        "force_model_tick": "false"
+      }
+    },
+    {
+      "id": "agent-health",
+      "name": "QuantDeus GitHub dispatch / crew health",
+      "cron": "19 */2 * * *",
+      "workflow": "agent-health-daily.yml",
+      "inputs": {}
+    },
+    {
+      "id": "agent-role-cron",
+      "name": "QuantDeus GitHub dispatch / role specialist",
+      "cron": "23 0,3,6,9,12,15,18,21 * * *",
+      "workflow": "agent-role-cron.yml",
+      "agent_from_cron_map": true,
+      "inputs": {}
+    },
+    {
+      "id": "openclaw-evolution",
+      "name": "QuantDeus GitHub dispatch / OpenClaw evolution",
+      "cron": "31 2 * * *",
+      "workflow": "openclaw-evolution.yml",
+      "inputs": {}
+    },
+    {
+      "id": "qa-site",
+      "name": "QuantDeus GitHub dispatch / QA site lane",
+      "cron": "17 2 * * *",
+      "workflow": "qa-self-heal.yml",
+      "inputs": {
+        "lane": "site"
+      }
+    },
+    {
+      "id": "daily-swarm-learning",
+      "name": "QuantDeus GitHub dispatch / swarm learning",
+      "cron": "17 6 * * *",
+      "workflow": "daily-swarm-learning.yml",
+      "inputs": {}
+    },
+    {
+      "id": "news-manifest",
+      "name": "QuantDeus GitHub dispatch / living manifest",
+      "cron": "41 10 * * *",
+      "workflow": "news-manifest-cycle.yml",
+      "inputs": {}
+    },
+    {
+      "id": "qa-actions",
+      "name": "QuantDeus GitHub dispatch / QA Actions lane",
+      "cron": "47 14 * * *",
+      "workflow": "qa-self-heal.yml",
+      "inputs": {
+        "lane": "actions"
+      }
+    },
+    {
+      "id": "q-scout",
+      "name": "QuantDeus GitHub dispatch / Q scout",
+      "cron": "23 16 * * *",
+      "workflow": "q-kryon-github-native.yml",
+      "inputs": {
+        "agent_id": "q"
+      }
+    },
+    {
+      "id": "kryon-scout",
+      "name": "QuantDeus GitHub dispatch / Kryon scout",
+      "cron": "23 17 * * *",
+      "workflow": "q-kryon-github-native.yml",
+      "inputs": {
+        "agent_id": "kryon"
+      }
+    },
+    {
+      "id": "seven-priority",
+      "name": "QuantDeus GitHub dispatch / Seven priority",
+      "cron": "11 18 * * *",
+      "workflow": "seven-priority-cycle.yml",
+      "inputs": {}
+    },
+    {
+      "id": "growth-site",
+      "name": "QuantDeus GitHub dispatch / growth and site",
+      "cron": "53 8 * * *",
+      "workflow": "growth-site-cycle.yml",
+      "inputs": {}
+    }
+  ]
+}
