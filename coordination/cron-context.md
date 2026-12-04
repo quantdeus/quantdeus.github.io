@@ -53,7 +53,7 @@
 - dispatcher_runtime: `Vercel Swarm Dispatcher`
 - native_wordpress_mcp: `free/self-hosted MCP https://quantdeus.ru/wp-json/easy-mcp-ai/v1/mcp / canonical target https://quantdeus.ru / inherited by all 29 registered agents through trusted OpenClaw`
 - wordpress_mcp_swarm_policy: `hourly + autonomous scheduled lanes read-only; direct WordPress writes only for explicit owner-authorized trusted tasks and only with configured MCP authorization; missing auth fails closed for writes; WPVibe is not a dependency`
-- vercel_swarm_dispatcher: `GitHub Actions hourly trigger / 0 * * * * → Vercel OpenClaw trusted runtime → Seven of Nine → read-only GitHub MCP → at most one guarded Issue comment / tracked by Issue #154`
+- vercel_swarm_dispatcher: `Vercel remains the trusted OpenClaw execution plane; core fleet dispatch is owned by OpenClaw Gateway Cron → GitHub API workflow_dispatch → bounded Actions worker; manifest-managed fleet workflows have no GitHub schedule trigger`
 - vercel_swarm_status: `hourly OpenClaw workflow merged in PR #231; production runtime smoke is green; first scheduled hourly dispatcher run remains the final cadence evidence`
 - legacy_hermes_scheduler: `retired; obsolete Hermes cron workflow removed; legacy scripts/routes are archive-only; scheduled autonomy belongs to OpenClaw`
 - qa_self_heal: `bounded autonomous repair: site lane every 6h at :17 and Actions lane every 6h at :47, staggered by 3h; fixes must use qa/self-heal/* branch + PR; merge only after QA Triad and Static Smoke are green; secrets and guardrail weakening are forbidden`
@@ -95,3 +95,14 @@
 
 - new_specialist_profiles: `q (Star Trek anomaly/counterfactuals) + kryon (creative harmony/long-horizon), 28th and 29th canonical agents; all governance, QA, evidence and Human Override rules inherited`
 - specialist_role_crons: `q 16:23 UTC, kryon 17:23 UTC on q-kryon-github-native.yml; GitHub-native read-only evidence followed by actual OpenClaw CLI and local Ollama API (qwen2.5:1.5b) on GitHub Actions runner; no Vercel, external provider API key or paid server. Runtime success requires verified nonempty model reply and passing CI.`
+
+
+## OpenClaw Gateway-owned fleet scheduler (2026-12-04)
+
+- fleet_scheduler_owner: `OpenClaw Gateway automations / UTC; GitHub Actions is a bounded executor, not the wall-clock scheduler`
+- fleet_dispatch_manifest: `coordination/openclaw-dispatch-schedule.json / 12 managed jobs`
+- fleet_dispatcher: `scripts/openclaw-github-dispatch.js / fixed repository and workflow allowlist / workflow_dispatch / local idempotency ledger / no blind POST retry`
+- fleet_cron_bootstrap: `scripts/openclaw-github-dispatch-cron-bootstrap.js / run on the Gateway host after merge / operator.admin required`
+- fleet_scheduler_activation: `bootstrap-required until the Gateway-host bootstrap has been executed and verified; repository changes alone do not install live Gateway jobs`
+- fleet_agent_prompts: `coordination/agent-meta-prompts.json / 29 individually scoped Sherlock evidence protocols / shared observed failure lessons`
+- fleet_audit_contract: `OpenClaw automation run history + OpenClaw Office action/evidence summaries + GitHub Actions run/jobs/logs; hidden chain-of-thought is not collected`
