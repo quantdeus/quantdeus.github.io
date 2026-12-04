@@ -2,8 +2,6 @@ name: QuantDeus News → Living Manifest 🌍
 run-name: "Новости и обновления манифеста"
 
 on:
-  schedule:
-    - cron: '41 10 * * *'
   workflow_dispatch:
 
 permissions:
