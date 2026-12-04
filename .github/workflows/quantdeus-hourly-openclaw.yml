@@ -2,9 +2,13 @@ name: QuantDeus Hourly OpenClaw Swarm 🐒
 run-name: "Почасовой локальный аудит; OpenClaw 09:00/21:00 MSK"
 
 on:
-  schedule:
-    - cron: '0 * * * *'
   workflow_dispatch:
+    inputs:
+      force_model_tick:
+        description: Run the Seven of Nine model tick outside the standard 06/18 UTC slots
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -45,6 +49,7 @@ jobs:
           QD_OPENROUTER_ONLY: 'true'
           QD_OPENROUTER_FREE_ONLY: 'true'
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FORCE_MODEL_TICK: ${{ inputs.force_model_tick }}
         run: |
           node <<'NODE'
           const office = require('./scripts/openclaw-office-client');
@@ -77,11 +82,12 @@ jobs:
 
           (async () => {
             const hourUtc = new Date().getUTCHours();
-            if (process.env.GITHUB_EVENT_NAME === 'schedule' && ![6, 18].includes(hourUtc)) {
+            const forceModelTick = String(process.env.FORCE_MODEL_TICK || '').toLowerCase() === 'true';
+            if (!forceModelTick && ![6, 18].includes(hourUtc)) {
               console.log(JSON.stringify({
                 ok:true,
                 action:'skip_llm_tick',
-                reason:'OpenRouter free-tier budget; full OpenClaw coordination runs at 09:00 and 21:00 MSK',
+                reason:'OpenRouter request budget; full Seven of Nine model tick is limited to 06:00/18:00 UTC unless explicitly forced',
                 hour_utc:hourUtc
               }));
               return;
