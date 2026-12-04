@@ -14,6 +14,7 @@ const agents = json('coordination/agents.json').agents;
 const hom = json('coordination/homunculi.json').agents;
 const org = json('coordination/startup-org.json');
 const cron = json('coordination/agent-cron-map.json').agents;
+const dispatchJobs = json('coordination/openclaw-dispatch-schedule.json').jobs;
 const hermes = json('coordination/hermes-office.json');
 const roles = [
  {id:'q',script:'scripts/q.js',persona:'coordination/q-persona.md',hour:16,
@@ -65,9 +66,12 @@ for (const role of roles) {
  });
 }
 
-test('old OpenClaw role workflow excludes Q/Kryon; GitHub native owns 16/17 UTC',()=>{
+test('OpenClaw Gateway manifest dispatches role and Q/Kryon Actions workers in their owned UTC slots',()=>{
  const wf=read('.github/workflows/agent-role-cron.yml');
- assert.ok(wf.includes("cron: '23 0-15 * * *'"));
+ const roleJob=dispatchJobs.find(job=>job.id==='agent-role-cron');
+ assert.equal(roleJob.cron,'23 0,3,6,9,12,15,18,21 * * *');
+ assert.ok(wf.includes('workflow_dispatch:'));
+ assert.ok(!/^  schedule:/m.test(wf));
  assert.ok(wf.includes('INPUT_AGENT_ID'));
  assert.ok(wf.includes('agent-role-cron.yml'));
  assert.ok(wf.includes("due.length > 1"));
@@ -75,8 +79,17 @@ test('old OpenClaw role workflow excludes Q/Kryon; GitHub native owns 16/17 UTC'
  assert.ok(wf.includes('Do not merge your own PR'));
  assert.ok(wf.includes("if (manual === 'q' || manual === 'kryon')"));
  const native=read('.github/workflows/q-kryon-github-native.yml');
- assert.ok(native.includes("cron: '23 16 * * *'"));
- assert.ok(native.includes("cron: '23 17 * * *'"));
+ const qJob=dispatchJobs.find(job=>job.id==='q-scout');
+ const kryonJob=dispatchJobs.find(job=>job.id==='kryon-scout');
+ assert.equal(qJob.cron,'23 16 * * *');
+ assert.equal(qJob.workflow,'q-kryon-github-native.yml');
+ assert.equal(qJob.inputs.agent_id,'q');
+ assert.equal(kryonJob.cron,'23 17 * * *');
+ assert.equal(kryonJob.workflow,'q-kryon-github-native.yml');
+ assert.equal(kryonJob.inputs.agent_id,'kryon');
+ assert.ok(native.includes('workflow_dispatch:'));
+ assert.ok(!/^  schedule:/m.test(native));
+ assert.ok(native.includes('agent_id:'));
  assert.ok(native.includes('node scripts/q-kryon-github-native.js'));
  assert.ok(native.includes('node scripts/mission-alignment.js'));
  assert.ok(native.includes('contents: read'));
