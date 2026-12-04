@@ -7,6 +7,7 @@ const agents = JSON.parse(fs.readFileSync(path.join(root,'coordination','agents.
 const homunculi = JSON.parse(fs.readFileSync(path.join(root,'coordination','homunculi.json'),'utf8'));
 const cronContext = fs.readFileSync(path.join(root,'coordination','cron-context.md'),'utf8');
 const agentCron = JSON.parse(fs.readFileSync(path.join(root,'coordination','agent-cron-map.json'),'utf8'));
+const dispatchManifest = JSON.parse(fs.readFileSync(path.join(root,'coordination','openclaw-dispatch-schedule.json'),'utf8'));
 const livingManifest = fs.readFileSync(path.join(root,'coordination','manifesto-living.md'),'utf8');
 
 const requiredSources = ['thrive-1','thrive-2','venus-project','earth-renovation','gravity-frontiers'];
@@ -72,7 +73,13 @@ for(const name of scheduledWorkflows){
   check(fs.existsSync(file),name,'scheduled workflow exists');
   if(!fs.existsSync(file)) continue;
   const text=fs.readFileSync(file,'utf8');
-  check(/schedule:\s*[\s\S]*cron:/m.test(text),name,'has cron schedule');
+  const gatewayManaged=(dispatchManifest.jobs||[]).some(job=>job.workflow===name);
+  if(gatewayManaged){
+    check(/^  workflow_dispatch:/m.test(text),name,'OpenClaw Gateway manifest dispatches this bounded Actions executor');
+    check(!/^  schedule:/m.test(text),name,'managed workflow has no competing GitHub wall-clock schedule');
+  } else {
+    check(/schedule:\s*[\s\S]*cron:/m.test(text),name,'has service-specific cron schedule');
+  }
   check(text.includes('node scripts/mission-alignment.js'),name,'runs shared mission guard');
 }
 
