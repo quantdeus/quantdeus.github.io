@@ -194,10 +194,11 @@ try {
 check(marketingStressSyntaxOk, 'emh-marketing-qa-stress.yml', 'embedded Marketing + QA stress JavaScript compiles');
 check(
   ['unity','synthesis','archivist','herald'].every(id => marketingStressWorkflow.includes("'" + id + "'")) &&
-  marketingStressWorkflow.includes("'coordination/growth/**'") &&
+  marketingStressWorkflow.includes('workflow_dispatch:') &&
+  !marketingStressWorkflow.includes('pull_request:') &&
   marketingStressWorkflow.includes('if (counts.fail || counts.degraded) process.exit(1);'),
   'emh-marketing-qa-stress.yml',
-  'all four marketing agents are live-smoked on relevant changes and degraded probes fail closed'
+  'manual-only Marketing + QA stress suite remains available and degraded probes fail closed'
 );
 
 const expectedDataSkills = [
@@ -523,9 +524,9 @@ for (const name of fs.readdirSync(workflowDir).filter(x=>/\.ya?ml$/.test(x))) {
         check(parts[0] === '19' && parts[1] === '*/2', name, 'crew health uses the approved two-hour cadence: '+cron);
       } else if (name === 'qa-self-heal.yml') {
         const approvedQaSelfHeal =
-          (parts[0] === '17' && parts[1] === '*/6') ||
-          (parts[0] === '47' && parts[1] === '3-23/6');
-        check(approvedQaSelfHeal, name, 'QA self-heal uses the approved staggered six-hour lanes: '+cron);
+          (parts[0] === '17' && parts[1] === '2') ||
+          (parts[0] === '47' && parts[1] === '14');
+        check(approvedQaSelfHeal, name, 'QA self-heal uses the budgeted daily site/actions lanes: '+cron);
       } else if (name === 'qa-failure-radar.yml') {
         check(parts[0] === '7' && parts[1] === '*/2', name, 'QA failure radar uses the approved two-hour cadence: '+cron);
       } else if (name === 'data-positronic-cycle.yml') {
@@ -536,15 +537,15 @@ for (const name of fs.readdirSync(workflowDir).filter(x=>/\.ya?ml$/.test(x))) {
           (parts[0] === '*/15' || parts[0] === '2,17,32,47');
         check(approvedVstCadence, name, 'BingX VST guarded autotrade uses an approved 15-minute cadence: '+cron);
       } else if (name === 'agent-role-cron.yml') {
-        check(parts[0] === '23' && parts[1] === '0-15', name, 'role cron uses the daily 00-15 UTC window: '+cron);
+        check(parts[0] === '23' && parts[1] === '0,3,6,9,12,15,18,21', name, 'role cron uses budgeted three-hour UTC slots: '+cron);
       } else if (name === 'q-kryon-github-native.yml') {
         check(parts[0] === '23' && ['16','17'].includes(parts[1]), name, 'native agents use 16:23/17:23 UTC with GitHub-only credentials: '+cron);
       } else if (name === 'seven-priority-cycle.yml') {
-        check(parts[0] === '11' && parts[1] === '*/2', name, 'Seven priority cycle uses the approved two-hour cadence: '+cron);
+        check(parts[0] === '11' && parts[1] === '18', name, 'Seven priority cycle uses the budgeted daily 18:11 UTC cadence: '+cron);
       } else if (name === 'news-manifest-cycle.yml') {
-        check(parts[0] === '41' && parts[1] === '*/6', name, 'news/manifest cycle uses the approved six-hour cadence: '+cron);
+        check(parts[0] === '41' && parts[1] === '10', name, 'news/manifest cycle uses the budgeted daily 10:41 UTC cadence: '+cron);
       } else if (name === 'growth-site-cycle.yml') {
-        check(parts[0] === '53' && parts[1] === '*/4', name, 'growth/site cycle uses the approved four-hour cadence: '+cron);
+        check(parts[0] === '53' && parts[1] === '8', name, 'growth/site cycle uses the budgeted daily 08:53 UTC rotation: '+cron);
       } else {
         check(/^\d+$/.test(parts[0]) && /^\d+$/.test(parts[1]), name, 'scheduled workflow runs no more than once per day: '+cron);
       }
