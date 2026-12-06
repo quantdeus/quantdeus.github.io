@@ -951,7 +951,7 @@ export default async function handler(req, res) {
       return res.status(freeRateLimited ? 429 : 503).json({
         ok: false,
         error: freeRateLimited ? 'openrouter_rate_limited' : 'openclaw_no_healthy_model_route',
-        retry_safe: false,
+        retry_safe: !freeRateLimited,
         diagnosis: freeRateLimited ? 'http_429_quota_state_unverified' : 'no_healthy_model_route',
         probes: probeResults
       });
