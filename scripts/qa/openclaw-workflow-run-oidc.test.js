@@ -27,15 +27,16 @@ test('workflow_run cannot enter privileged trusted-office lanes', () => {
 });
 
 
+
 test('generic OpenRouter HTTP 429 is not diagnosed as exhausted free quota', () => {
-  assert.match(source, /freeRateLimited = freeLane\\.enabled && probeResults\\.some\\(probe => probe\\.status === 429\\)/);
-  assert.match(source, /error: freeRateLimited \\? 'openrouter_rate_limited'/);
-  assert.match(source, /http_429_quota_state_unverified/);
-  assert.doesNotMatch(source, /freeQuotaLimited/);
-  assert.doesNotMatch(source, /upstreamRateLimited \\? 'openrouter_free_quota_limited'/);
+  assert.ok(source.includes("const freeRateLimited = freeLane.enabled && probeResults.some(probe => probe.status === 429);"));
+  assert.ok(source.includes("error: freeRateLimited ? 'openrouter_rate_limited'"));
+  assert.ok(source.includes("http_429_quota_state_unverified"));
+  assert.ok(!source.includes('freeQuotaLimited'));
+  assert.ok(!source.includes("upstreamRateLimited ? 'openrouter_free_quota_limited'"));
 });
 
-test('429 responses remain non-retryable until upstream quota state is verified', () => {
-  assert.match(source, /retry_safe: false/);
-  assert.match(source, /upstreamRateLimited \\? 'openrouter_rate_limited'/);
+test('429 responses are non-retryable while non-429 probe failures retain safe retry', () => {
+  assert.ok(source.includes('retry_safe: !freeRateLimited'));
+  assert.ok(source.includes("upstreamRateLimited ? 'openrouter_rate_limited'"));
 });
