@@ -945,12 +945,14 @@ export default async function handler(req, res) {
       .map(row => row.candidate.ref);
 
     if (!healthyRefs.length) {
-      const freeQuotaLimited = freeLane.enabled && probeResults.some(probe => probe.status === 429);
-      console.warn('[openclaw-routing] no healthy provider passed the required probe' + (freeQuotaLimited ? ' (OpenRouter free quota/rate limit)' : ''));
-      return res.status(freeQuotaLimited ? 429 : 503).json({
+      // HTTP 429 proves rate limiting, not that the account's free quota is exhausted.
+      const freeRateLimited = freeLane.enabled && probeResults.some(probe => probe.status === 429);
+      console.warn('[openclaw-routing] no healthy provider passed the required probe' + (freeRateLimited ? ' (OpenRouter HTTP 429; quota state unverified)' : ''));
+      return res.status(freeRateLimited ? 429 : 503).json({
         ok: false,
-        error: freeQuotaLimited ? 'openrouter_free_quota_limited' : 'openclaw_no_healthy_model_route',
-        retry_safe: !freeQuotaLimited,
+        error: freeRateLimited ? 'openrouter_rate_limited' : 'openclaw_no_healthy_model_route',
+        retry_safe: false,
+        diagnosis: freeRateLimited ? 'http_429_quota_state_unverified' : 'no_healthy_model_route',
         probes: probeResults
       });
     }
@@ -1752,7 +1754,7 @@ export default async function handler(req, res) {
       /vercel sandbox[^\n]*usage limit/i.test(message) ||
       /status code 402[^\n]*sandbox/i.test(message);
     const explicitStatus = Number(error?.status || 0);
-    const upstreamRateLimited = explicitStatus === 429 || /(?:\b429\b|rate.?limit|free.?quota)/i.test(message);
+    const upstreamRateLimited = explicitStatus === 429 || /429|rate.?limit/i.test(message);
     const status = sandboxCapacityBlocked
       ? 503
       : (upstreamRateLimited
@@ -1767,9 +1769,13 @@ export default async function handler(req, res) {
       ok: false,
       error: sandboxCapacityBlocked
         ? 'openclaw_external_capacity_blocked'
-        : (upstreamRateLimited ? 'openrouter_free_quota_limited' : 'openclaw_office_failed'),
+        : (upstreamRateLimited ? 'openrouter_rate_limited' : 'openclaw_office_failed'),
       retry_safe: retrySafe,
+      diagnosis: sandboxCapacityBlocked
+        ? 'vercel_sandbox_capacity_confirmed'
+        : (upstreamRateLimited ? 'http_429_quota_state_unverified' : 'office_failure_unclassified'),
       external_blocker: sandboxCapacityBlocked ? 'vercel_sandbox_capacity' : null,
+      upstream_http_status: Number.isInteger(explicitStatus) && explicitStatus > 0 ? explicitStatus : null,
       detail: message.slice(0, 2000)
     });
   } finally {
