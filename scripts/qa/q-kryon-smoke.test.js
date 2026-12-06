@@ -67,7 +67,7 @@ for (const role of roles) {
 
 test('old OpenClaw role workflow excludes Q/Kryon; GitHub native owns 16/17 UTC',()=>{
  const wf=read('.github/workflows/agent-role-cron.yml');
- assert.ok(wf.includes("cron: '23 0-15 * * *'"));
+ assert.ok(wf.includes("cron: '23 0,3,6,9,12,15,18,21 * * *'"));
  assert.ok(wf.includes('INPUT_AGENT_ID'));
  assert.ok(wf.includes('agent-role-cron.yml'));
  assert.ok(wf.includes("due.length > 1"));
