@@ -1754,7 +1754,8 @@ export default async function handler(req, res) {
       /vercel sandbox[^\n]*usage limit/i.test(message) ||
       /status code 402[^\n]*sandbox/i.test(message);
     const explicitStatus = Number(error?.status || 0);
-    const upstreamRateLimited = explicitStatus === 429 || /429|rate.?limit/i.test(message);
+    const upstreamRateLimited = explicitStatus === 429;
+    const rateLimitHintWithoutStatus = !upstreamRateLimited && /429|rate.?limit/i.test(message);
     const status = sandboxCapacityBlocked
       ? 503
       : (upstreamRateLimited
@@ -1762,7 +1763,7 @@ export default async function handler(req, res) {
         : ([400, 401, 403, 404, 409, 422, 503].includes(explicitStatus)
           ? explicitStatus
           : (/github_oidc|wrong_repository|wrong_event|vercel_oidc/.test(message) ? 401 : 502)));
-    const retrySafe = !upstreamRateLimited && (Boolean(error?.retrySafe) ||
+    const retrySafe = !upstreamRateLimited && !rateLimitHintWithoutStatus && (Boolean(error?.retrySafe) ||
       sandboxCapacityBlocked ||
       /openclaw_(?:office_busy|workspace_missing_before_exec|repo_clone_failed|request_budget_exhausted)/i.test(message));
     return res.status(status).json({
@@ -1773,7 +1774,7 @@ export default async function handler(req, res) {
       retry_safe: retrySafe,
       diagnosis: sandboxCapacityBlocked
         ? 'vercel_sandbox_capacity_confirmed'
-        : (upstreamRateLimited ? 'http_429_quota_state_unverified' : 'office_failure_unclassified'),
+        : (upstreamRateLimited ? 'http_429_quota_state_unverified' : (rateLimitHintWithoutStatus ? 'rate_limit_hint_status_unconfirmed' : 'office_failure_unclassified')),
       external_blocker: sandboxCapacityBlocked ? 'vercel_sandbox_capacity' : null,
       upstream_http_status: Number.isInteger(explicitStatus) && explicitStatus > 0 ? explicitStatus : null,
       detail: message.slice(0, 2000)
