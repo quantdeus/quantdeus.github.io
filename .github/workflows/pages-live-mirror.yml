@@ -53,6 +53,30 @@ jobs:
           set -euo pipefail
           test -s _site/index.html
           grep -q 'quantdeus-mirror' _site/index.html
+          test -s _site/robots.txt
+          test -s _site/sitemap.xml
+          grep -Eq '^Sitemap: https://quantdeus\\.ru/sitemap\\.xml 'quantdeus.vercel.app' _site --include='*.html' | grep -q .
+          ! grep -RIl 'quantdeus[.]whf[.]bz[/]wp[/]' _site --include='*.html' | grep -q .
+          echo "Live mirror artifact OK"
+
+      - name: Сохранить Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    if: github.event_name != 'pull_request' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Опубликовать mirror to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+ _site/robots.txt
+          python3 -c 'import xml.etree.ElementTree as ET; ET.parse("_site/sitemap.xml")'
           ! grep -RIl 'quantdeus.vercel.app' _site --include='*.html' | grep -q .
           ! grep -RIl 'quantdeus[.]whf[.]bz[/]wp[/]' _site --include='*.html' | grep -q .
           echo "Live mirror artifact OK"
