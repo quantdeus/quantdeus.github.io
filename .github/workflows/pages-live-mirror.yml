@@ -57,7 +57,7 @@ jobs:
           test -s _site/sitemap.xml
           grep -Eq '^Sitemap: https://quantdeus[.]ru/sitemap[.]xml$' _site/robots.txt
           python3 -c 'import xml.etree.ElementTree as ET; ET.parse("_site/sitemap.xml")'
-          ! grep -Eq '<loc>https://quantdeus[.]ru/(cart|checkout|my-account)/</loc>' _site/sitemap.xml
+          ! grep -Eq '<loc>https://quantdeus[.]ru/(cart|checkout|my-account|account|login|store/cart)/</loc>' _site/sitemap.xml
           ! grep -RIl 'quantdeus.vercel.app' _site --include='*.html' | grep -q .
           ! grep -RIl 'quantdeus[.]whf[.]bz[/]wp[/]' _site --include='*.html' | grep -q .
           echo "Live mirror artifact OK"
