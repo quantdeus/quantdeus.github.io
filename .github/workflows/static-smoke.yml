@@ -269,7 +269,7 @@ jobs:
           grep -q 'Cosmic Frutiger Aero' telegram/index.html
           grep -q 'Автоматизация бизнеса' telegram/index.html
           grep -q 'Концерт Ксении Чередниковой' telegram/index.html
-          grep -q '>Услуги<' telegram/index.html
+          grep -q '>Услуги</a>' telegram/index.html
           if grep -q 'Магазин мини-приложений' telegram/index.html; then echo 'legacy Telegram store shell found'; exit 1; fi
           grep -q 'https://quantdeus.ru/forum/' forum/index.html
           grep -q 'https://quantdeus.ru/services/' store/index.html
