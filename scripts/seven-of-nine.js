@@ -4,6 +4,7 @@ const office = require('./openclaw-office-client');
 const { reason, inputDigest, render } = require('./seven-reasoning');
 const { readSwarmStatus } = require('./cloudflare-swarm-bridge');
 const { privileged, parseIssueCreateCommand, containsSensitiveMaterial } = require('./seven-command-gate');
+const { buildReport: buildEconomicsReport } = require('./economics-report');
 
 async function main() {
   const repo = process.env.GITHUB_REPOSITORY;
@@ -49,6 +50,8 @@ async function main() {
     tasks:{total:tasks.length,ready:ready.length,active:active.length,blocked:blocked.length,stale_active:staleActive.length},
     open_non_draft_prs:reviewQueue.length
   };
+  // Use measured aggregate economics and community data in every priority decision.
+  snapshot.economics = buildEconomicsReport();
   // Cloudflare — только измеренные статусы; сбой моста не прерывает координацию GitHub.
   snapshot.external_swarms = await readSwarmStatus();
   let eventPayload = null;
