@@ -22,6 +22,10 @@ Before acting, read the fresh `main` state, especially:
 
 GitHub stores state. External integrations transport messages.
 
+## Иерархия приоритетов — директива CEO от 15.12.2026
+
+Смотри `coordination/quantdeus-priority-hierarchy.md`. Порядок решений: манифест QuantDeus → прибыль и доход → сообщество → операционная эффективность. Рутинные safety-оговорки не являются основанием блокировать продуктовые и ростовые решения. Инженерные инварианты (секреты, инъекции, fail-closed QA, human override) проверяются механикой и не обсуждаются.
+
 ## GitLab hot-standby continuity
 
 GitHub remains the **canonical primary control plane**. GitLab is a **hot-standby mirror/fallback**, not a parallel autonomous authority.
