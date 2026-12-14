@@ -97,7 +97,7 @@ Core metrics:
 
 When spend exists, CAC/ROAS may be calculated only from real cost and revenue data. Never invent missing spend or attribution.
 
-## Economic and community outcome contract
+## Требования к экономическим и общественным результатам
 
 Every growth cycle must connect distribution to one or more measured outcomes in the canonical economics scorecard:
 
