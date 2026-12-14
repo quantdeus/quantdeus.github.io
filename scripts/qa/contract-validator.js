@@ -971,6 +971,64 @@ const activeText = [
 ].join('\n');
 check(!/microsoft\s+teams/i.test(activeText), 'active QuantDeus registries', 'Microsoft Teams absent');
 
+const economicsScorecard = readJson('coordination/economics/scorecard.json');
+const economicsModel = fs.readFileSync(path.join(root,'coordination/economics/financial-community-operating-model.md'),'utf8');
+const economicsReporter = require('../economics-report');
+check(economicsScorecard.schema_version === 1, 'coordination/economics/scorecard.json', 'economic/community scorecard schema v1');
+check(Array.isArray(economicsScorecard.financial_periods) && Array.isArray(economicsScorecard.community_periods), 'coordination/economics/scorecard.json', 'financial and community period arrays exist');
+check(economicsModel.includes('operating_profit') && economicsModel.includes('cohort_retention') && economicsModel.includes('UNKNOWN'), 'financial-community-operating-model.md', 'finance/community definitions and unknown semantics documented');
+const economicsSample = economicsReporter.buildReport({
+  financial_periods: [{
+    period:'2026-12', currency:'RUB', gross_revenue:100, refunds:10,
+    direct_costs:30, operating_expenses:20, paid_orders:2,
+    marketing_spend:5, attributed_gross_revenue:50, attributed_refunds:5,
+    attributed_new_paid_customers:1, community_attributed_gross_revenue:40,
+    community_attributed_refunds:0, community_marketing_spend:4, community_paid_customers:2
+  }],
+  community_periods: [{
+    period:'2026-12', members_start:100, new_members:20, members_end:115,
+    active_members:50, eligible_cohort_members:10, retained_cohort_members:8,
+    new_members_who_contributed:3, active_contributors:10,
+    qualified_leads:10, paid_customers_from_community:2, referrals:5
+  }]
+});
+check(economicsSample.latest_financial?.net_revenue === 90, 'scripts/economics-report.js', 'net revenue is gross revenue less refunds');
+check(economicsSample.latest_financial?.gross_profit === 60, 'scripts/economics-report.js', 'gross profit is net revenue less direct costs');
+check(economicsSample.latest_financial?.operating_profit === 40, 'scripts/economics-report.js', 'operating profit is gross profit less operating expenses');
+check(economicsSample.latest_financial?.marketing_roas === 9, 'scripts/economics-report.js', 'ROAS uses evidenced attributed net revenue and spend');
+check(economicsSample.latest_community?.member_growth_pct === 15, 'scripts/economics-report.js', 'community member growth is calculated from period start/end');
+check(economicsSample.latest_community?.cohort_retention_pct === 80, 'scripts/economics-report.js', 'community cohort retention is calculated from eligible/retained cohort');
+check(economicsSample.latest_community?.community_paid_conversion_pct === 20, 'scripts/economics-report.js', 'community paid conversion is calculated from qualified leads');
+const unknownSample = economicsReporter.buildReport({
+  financial_periods:[{period:'2026-12',currency:'RUB'}],
+  community_periods:[]
+});
+check(unknownSample.latest_financial?.net_revenue === null && unknownSample.latest_financial?.operating_profit === null, 'scripts/economics-report.js', 'missing financial inputs remain UNKNOWN/null, never zero');
+const currencySample = economicsReporter.buildReport({
+  financial_periods:[
+    {period:'2026-11',currency:'RUB',gross_revenue:10,refunds:0,direct_costs:0,operating_expenses:0},
+    {period:'2026-11',currency:'EUR',gross_revenue:10,refunds:0,direct_costs:0,operating_expenses:0}
+  ],
+  community_periods:[]
+});
+check(currencySample.financial_by_currency.length === 2, 'scripts/economics-report.js', 'different currencies remain separate aggregates');
+const dataSource = fs.readFileSync(path.join(root,'scripts/data.js'),'utf8');
+const sevenSource = fs.readFileSync(path.join(root,'scripts/seven-of-nine.js'),'utf8');
+const sevenReasoningSource = fs.readFileSync(path.join(root,'scripts/seven-reasoning.js'),'utf8');
+check(dataSource.includes('buildEconomicsReport') && dataSource.includes('economics'), 'scripts/data.js', 'Data consumes canonical finance/community calculations');
+check(sevenSource.includes('buildEconomicsReport') && sevenSource.includes('snapshot.economics'), 'scripts/seven-of-nine.js', 'Seven receives the measured financial/community snapshot');
+check(sevenReasoningSource.includes('P1 manifesto alignment') && sevenReasoningSource.includes('P2 evidenced income') && sevenReasoningSource.includes('P3 real community'), 'scripts/seven-reasoning.js', 'Seven reasoning explicitly follows CEO priority hierarchy');
+for (const id of ['seven-of-nine','data','unity']) {
+  const a = registry.agents.find(x=>x.id===id);
+  const h = hom.agents.find(x=>x.id===id);
+  check(Boolean(a?.kpi && h?.kpi && a.kpi===h.kpi), id, 'economic/community KPI is synchronized across both agent registries');
+}
+const sevenCron = (agentCron.agents||[]).find(x=>x.id==='seven-of-nine');
+const dataCron = (agentCron.agents||[]).find(x=>x.id==='data');
+check(Boolean(sevenCron?.mission?.includes('P1 manifesto') && sevenCron?.mission?.includes('P2 measured revenue/profit')), 'agent-cron-map.json', 'Seven cron mission includes manifesto and financial priority');
+check(Boolean(dataCron?.mission?.includes('gross and operating profit') && dataCron?.mission?.includes('community growth')), 'agent-cron-map.json', 'Data cron mission includes profit and community measurement');
+check(startupOrg.mission.includes('реальную выручку и прибыль') && startupOrg.mission.includes('сообщество'), 'startup-org.json', 'organization mission includes sustainable revenue/profit and community');
+check(agentsReadme.includes('financial-community-operating-model.md') && agentsReadme.includes('P2 Economics') && agentsReadme.includes('P3 Community'), 'AGENTS.md', 'operating contract points to economic/community scorecard and success metrics');
 const report={agent:'qa-contract',timestamp:new Date().toISOString(),agent_count:ids.length,failures,checks};
 fs.writeFileSync('/tmp/quantdeus-qa-contract.json', JSON.stringify(report,null,2));
 console.log(JSON.stringify(report,null,2));
