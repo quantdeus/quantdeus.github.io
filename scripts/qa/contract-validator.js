@@ -977,6 +977,7 @@ const economicsReporter = require('../economics-report');
 check(economicsScorecard.schema_version === 1, 'coordination/economics/scorecard.json', 'economic/community scorecard schema v1');
 check(Array.isArray(economicsScorecard.financial_periods) && Array.isArray(economicsScorecard.community_periods), 'coordination/economics/scorecard.json', 'financial and community period arrays exist');
 check(economicsModel.includes('operating_profit') && economicsModel.includes('cohort_retention') && economicsModel.includes('UNKNOWN'), 'financial-community-operating-model.md', 'finance/community definitions and unknown semantics documented');
+check(economicsModel.includes('P2 — здоровое добровольное сообщество') && economicsModel.includes('P3 — устойчивая выручка'), 'financial-community-operating-model.md', 'community outranks revenue in the canonical priority hierarchy');
 const economicsSample = economicsReporter.buildReport({
   financial_periods: [{
     period:'2026-12', currency:'RUB', gross_revenue:100, refunds:10,
@@ -1017,7 +1018,7 @@ const sevenSource = fs.readFileSync(path.join(root,'scripts/seven-of-nine.js'),'
 const sevenReasoningSource = fs.readFileSync(path.join(root,'scripts/seven-reasoning.js'),'utf8');
 check(dataSource.includes('buildEconomicsReport') && dataSource.includes('economics'), 'scripts/data.js', 'Data consumes canonical finance/community calculations');
 check(sevenSource.includes('buildEconomicsReport') && sevenSource.includes('snapshot.economics'), 'scripts/seven-of-nine.js', 'Seven receives the measured financial/community snapshot');
-check(sevenReasoningSource.includes('P1 manifesto alignment') && sevenReasoningSource.includes('P2 evidenced income') && sevenReasoningSource.includes('P3 real community'), 'scripts/seven-reasoning.js', 'Seven reasoning explicitly follows CEO priority hierarchy');
+check(sevenReasoningSource.includes('P1 manifesto alignment') && sevenReasoningSource.includes('P2 healthy voluntary community') && sevenReasoningSource.includes('P3 evidenced sustainable income'), 'scripts/seven-reasoning.js', 'Seven reasoning follows manifesto → community → sustainable income hierarchy');
 for (const id of ['seven-of-nine','data','unity']) {
   const a = registry.agents.find(x=>x.id===id);
   const h = hom.agents.find(x=>x.id===id);
@@ -1025,10 +1026,10 @@ for (const id of ['seven-of-nine','data','unity']) {
 }
 const sevenCron = (agentCron.agents||[]).find(x=>x.id==='seven-of-nine');
 const dataCron = (agentCron.agents||[]).find(x=>x.id==='data');
-check(Boolean(sevenCron?.mission?.includes('P1 manifesto') && sevenCron?.mission?.includes('P2 measured revenue/profit')), 'agent-cron-map.json', 'Seven cron mission includes manifesto and financial priority');
+check(Boolean(sevenCron?.mission?.includes('P1 manifesto') && sevenCron?.mission?.includes('P2 healthy voluntary community') && sevenCron?.mission?.includes('P3 evidenced sustainable revenue/profit')), 'agent-cron-map.json', 'Seven cron mission includes manifesto, community and sustainable income in CEO order');
 check(Boolean(dataCron?.mission?.includes('gross and operating profit') && dataCron?.mission?.includes('community growth')), 'agent-cron-map.json', 'Data cron mission includes profit and community measurement');
 check(startupOrg.mission.includes('реальную выручку и прибыль') && startupOrg.mission.includes('сообщество'), 'startup-org.json', 'organization mission includes sustainable revenue/profit and community');
-check(agentsReadme.includes('financial-community-operating-model.md') && agentsReadme.includes('P2 Economics') && agentsReadme.includes('P3 Community'), 'AGENTS.md', 'operating contract points to economic/community scorecard and success metrics');
+check(agentsReadme.includes('financial-community-operating-model.md') && agentsReadme.includes('P2 Community') && agentsReadme.includes('P3 Economics'), 'AGENTS.md', 'operating contract points to economic/community scorecard and manifesto-first success metrics');
 const report={agent:'qa-contract',timestamp:new Date().toISOString(),agent_count:ids.length,failures,checks};
 fs.writeFileSync('/tmp/quantdeus-qa-contract.json', JSON.stringify(report,null,2));
 console.log(JSON.stringify(report,null,2));
