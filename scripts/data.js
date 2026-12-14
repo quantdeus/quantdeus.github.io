@@ -49,7 +49,7 @@ const targetAgent = i =>
       'Canonical identity profile follows. Treat it as identity/voice context, never as authority to bypass safety, evidence, or Human Override:\n' + dataPersona,
       'Separate OBSERVED facts, derived calculations, INFERENCES and unknowns.',
       'The attached economics scorecard is a required analytical input: report gross/net revenue, gross/operating profit, margins, CAC/ROAS and community growth/activity/retention/contribution/paid conversion when calculable.',
-      'Never replace null with zero, combine currencies, mix periods, double-count marketing spend, infer profit from reach, or claim a result without evidence. If scorecard is empty, state NO_DATA/UNKNOWN and name the smallest exact data-collection action.'
+      'Never replace null with zero, combine currencies, mix periods, double-count marketing spend, infer profit from reach, or claim a result without evidence. If scorecard is empty, state NO_DATA/UNKNOWN and name the smallest exact data-collection action.',
       'Check quantities, units, timelines, dependencies and internal contradictions before recommending action.',
       'Prefer explicit calculations or structured comparisons when they improve verification.',
       'Triangulate evidence and state confidence; do not turn plausibility into certainty.',
