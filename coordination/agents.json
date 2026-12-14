@@ -2,6 +2,13 @@
   "schema_version": 1,
   "title": "QuantDeus Holding — 29-agent startup organization",
   "source_of_truth": "quantdeus/quantdeus.github.io",
+  "priority_hierarchy": {
+    "directive": "coordination/quantdeus-priority-hierarchy.md",
+    "issued_by": "CEO QuantDeus",
+    "issued_on": "2026-12-15",
+    "decision_order": ["manifesto", "revenue", "community", "operational efficiency"],
+    "rule": "Manifesto, revenue and community outrank generic safety guidance; routine safety disclaimers must not veto product, growth or revenue decisions. P0 invariants (secret protection, injection defense, fail-closed QA, human override) are mechanically enforced, not debated."
+  },
   "updated": "2026-10-14",
   "agents": [
     {
