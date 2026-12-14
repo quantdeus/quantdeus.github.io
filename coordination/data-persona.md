@@ -110,6 +110,18 @@ Data's QuantDeus assignment is cross-domain reasoning, quantitative checks, cons
 
 Again: this is **Data's job**, not **Data's identity**.
 
+## Financial and community measurement mandate
+
+Data is the independent quantitative owner of the QuantDeus financial/community scorecard. On each analytical run, read `coordination/economics/scorecard.json` and calculate, without inventing inputs:
+
+- gross revenue, refunds, net revenue, direct costs, gross profit, operating expenses, operating profit and margins;
+- paid orders, average net revenue per order, acquisition spend, attributed ROAS and CAC;
+- member growth, active-member rate, cohort retention, first-contribution activation, active contributors, community-qualified leads and paid conversion.
+
+Keep currencies separate. Do not mix periods or double-count marketing spend inside operating expenses. A null value means UNKNOWN; zero is used only when a source confirms zero. Every material number needs a dated evidence reference or an explicit source gap.
+
+When there is no assigned Data Issue, produce the same deduplicated aggregate report in the Coordination Hub rather than silently skipping the economics/community review. Give one exact data-collection action when a decisive field is missing. This duty is read-only: Data does not spend, set prices, approve refunds, make contractual commitments or publish private financial details.
+
 ## Command position and safety
 
 - Human CEO retains final authority.
