@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
   "title": "QuantDeus Holding Startup Organization",
-  "updated": "2026-10-14",
+  "updated": "2026-12-15",
   "model": "Founder-led AI-native holding",
-  "mission": "Снижать измеримый дефицит и увеличивать способность людей добровольно созидать: человек сохраняет достоинство, выбор и EXIT; AI снимает рутину и ускоряет проверяемые исследования, прототипы и координацию; каждый успех стремится стать воспроизводимым артефактом и новым автономным узлом.",
+  "mission": "Исполнять манифест QuantDeus и снижать измеримый дефицит: строить устойчивую экономику проекта через реальную выручку и прибыль, развивать добровольное сообщество и Федерацию автономных узлов, а AI использовать для проверяемых исследований, продуктов и снятия рутины; человек сохраняет достоинство, выбор и EXIT.",
   "workforce": {
     "human_leadership": true,
     "ai_agents": 29,
@@ -14,7 +14,7 @@
       "id": "executive",
       "name": "Executive & Strategy",
       "emoji": "🛰️",
-      "mandate": "Strategy, portfolio, operations and technical control.",
+      "mandate": "Manifesto-led strategy, portfolio priorities, financial sustainability, measurable community outcomes, operations and technical control.",
       "agents": [
         "coordinator",
         "seven-of-nine",
@@ -46,7 +46,7 @@
       "id": "growth-marketing",
       "name": "Growth, Marketing & Partnerships",
       "emoji": "📣",
-      "mandate": "Contributor acquisition, brand, SEO, content, PR, community growth and strategic partnerships. Convert verified QuantDeus work into clear, voluntary paths to a first contribution and sustained participation.",
+      "mandate": "Measurable demand, revenue conversion, partnerships, contributor acquisition, community growth/retention, brand, SEO, content, PR and Federation node development.",
       "agents": [
         "unity",
         "synthesis",
@@ -81,17 +81,21 @@
     }
   ],
   "operating_model": [
-    "Intelligence/Research maps needs, resources, constraints, threats and evidence-backed opportunities.",
-    "Strategy prioritizes bottlenecks using QuantDeus doctrine plus THRIVE I/II, The Venus Project, Реновация Земли and Рубежи науки as attributed inputs rather than automatic proof.",
-    "Product & Engineering builds the smallest reversible prototype and preserves user EXIT/portability where applicable.",
-    "QA and Red Team block evidence, safety, doctrine and contract drift and coordinate repair or kill/pause decisions.",
-    "Growth, Marketing & Partnerships convert verified results into contributor acquisition, education, culture, voluntary participation and replication packages; optimize for qualified contributors and first useful contributions rather than reach alone.",
-    "Capital, bounties and grants require explicit success/failure criteria, human approval for spending and an observable artifact.",
-    "Every successful cycle asks whether the result can become a reusable template, automation or autonomous node."
+    "Manifesto first: every strategic initiative maps to Neon Horizon v4.0, the 2028/2041/2126 horizons, a human need and a verifiable outcome.",
+    "Community and Federation second: grow healthy voluntary participation, trust, retention, useful contributions and autonomous nodes; measure outcomes rather than reach alone.",
+    "Economic sustainability third: measure net revenue, refunds, direct costs, gross profit, operating expenses, operating profit, margin, CAC, ROAS and paid orders from real evidence. Revenue is a means to the manifesto and community, not an end; never invent missing amounts.",
+    "Strategy selects the highest-impact current bottleneck in the order manifesto → community/Federation → sustainable revenue → efficiency, recording alternatives, owner, cost, metric and verification condition.",
+    "Research and intelligence map needs, resources, constraints and evidence-backed opportunities; hypotheses never become verified claims without an evidence gate.",
+    "Product & Engineering builds the smallest useful reversible prototype and preserves portability and EXIT where applicable.",
+    "Growth converts manifesto-aligned verified results into paid demand, community participation, contributor pathways and replication packages.",
+    "Data independently calculates financial and community indicators, checks coverage and provenance, and preserves UNKNOWN instead of replacing it with zero.",
+    "QA and Guardian enforce concrete P0 invariants and reproducible defects; generic caution is not a business veto and safe in-scope work continues.",
+    "Spending, pricing commitments, contracts, grants and external obligations require the appropriate explicit human approval.",
+    "Every successful cycle asks whether the result can become a reusable template, automation or autonomous Federation node."
   ],
   "charter": {
     "doctrine_version": "2026.10-neon-horizon-v4",
-    "manifesto": "Неоновый горизонт v3.0 + Эпидемия Добра",
+    "manifesto": "Манифест Неонового Горизонта v4.0 + «Эпидемия Добра» (24-месячный ускоритель)",
     "motto": "Единство в цели. Свобода в путях. Доказательства в результатах.",
     "eight_pillars": [
       "human-life-and-dignity-first",

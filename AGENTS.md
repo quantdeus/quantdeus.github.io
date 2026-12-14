@@ -18,13 +18,14 @@ Before acting, read the fresh `main` state, especially:
 - `coordination/agents.json`
 - `coordination/homunculi.json`
 - `coordination/growth/contributor-recruitment.md`
+- `coordination/economics/financial-community-operating-model.md` and `coordination/economics/scorecard.json`
 - open Issues, PRs, Actions and blockers.
 
 GitHub stores state. External integrations transport messages.
 
 ## Иерархия приоритетов — директива CEO от 15.12.2026
 
-Смотри `coordination/quantdeus-priority-hierarchy.md`. Порядок решений: манифест QuantDeus → сообщество → доход → операционная эффективность. Доход — средство достижения манифеста и развития сообщества, не самоцель: монетизация обосновывается вкладом в манифест и сообщество, денежный эффект — вторичная метрика. Рутинные safety-оговорки не являются основанием блокировать продуктовые и ростовые решения. Инженерные инварианты (секреты, инъекции, fail-closed QA, human override) проверяются механикой и не обсуждаются.
+Смотри `coordination/quantdeus-priority-hierarchy.md`. Порядок решений: манифест QuantDeus → здоровое добровольное сообщество и Федерация узлов → устойчивый доход → операционная эффективность. Доход — средство достижения манифеста и развития сообщества, не самоцель; монетизация обосновывается вкладом в манифест и сообщество, денежный эффект — вторичная метрика. Рутинные safety-оговорки не являются основанием блокировать продуктовые и ростовые решения. Инженерные инварианты (секреты, инъекции, fail-closed QA, human override) проверяются механикой и не обсуждаются.
 
 ## GitLab hot-standby continuity
 
@@ -282,15 +283,19 @@ Safe reversible analysis, Issue/comment/label work, docs, branches, PR preparati
 
 Human approval remains required for spending, legal commitments, secrets, irreversible changes, sensitive external outreach, promises of payment/employment/equity/partnership, critical production actions and public-significant merge/publish.
 
-## Success metric
+## Критерии успеха — манифест, экономика и сообщество
 
-Do not optimize for number of messages.
+Do not optimize for number of messages, generated posts, commits, views or agent activity.
 
-Optimize for:
+Use the CEO priority hierarchy:
+1. **P1 Manifesto:** every material task connects to a human need, a constitutional principle and a measurable 2028 / 2041 / 2126 outcome.
+2. **P2 Community:** strengthen the healthy voluntary community and Federation of Nodes: measure qualified participation, trust, new/active/retained members, useful contributions, partners, referrals and autonomous nodes. Participation and EXIT remain voluntary.
+3. **P3 Economics:** measure actual gross/net revenue, refunds, direct costs, gross profit, operating expenses, operating profit, margin, CAC, ROAS and paid orders from the canonical scorecard. Revenue is a means to P1–P2, not an end; missing amounts remain UNKNOWN.
+4. **P4 Efficiency:** throughput, automation, cycle time and QA support the first three priorities; they are not independent vanity goals.
 
-`qualified person → Telegram community → understandable task → first useful contribution`
+Canonical model and calculations: `coordination/economics/financial-community-operating-model.md`. Machine-readable input: `coordination/economics/scorecard.json`.
 
-A recruitment action is useful only when it produces a truthful, traceable movement through that funnel.
+A recruitment action is useful when it creates a truthful, traceable movement into the community and toward a useful contribution or paid customer outcome. A financial or community metric is useful only with a period, definition and evidence. UNKNOWN is not zero.
 
 ## Swarm review convergence
 

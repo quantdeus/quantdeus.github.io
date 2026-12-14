@@ -97,6 +97,20 @@ Core metrics:
 
 When spend exists, CAC/ROAS may be calculated only from real cost and revenue data. Never invent missing spend or attribution.
 
+## Требования к экономическим и общественным результатам
+
+Every growth cycle must connect distribution to one or more measured outcomes in the canonical economics scorecard:
+
+- revenue after refunds and paid orders attributable to the campaign or community path;
+- acquisition spend, ROAS and CAC when complete source data exists;
+- qualified leads, opt-in joins, active/retained members and first useful contributions;
+- community-attributed paid customers and revenue, where attribution is evidenced;
+- partner referrals and repeat participation.
+
+Unity owns the community funnel and conversion; Synthesis owns offer/content tests; Archivist owns organic discovery and its conversion path; Herald owns authorized distribution and nurture; Data independently audits calculations and data coverage.
+
+Do not count impressions, followers, drafts or unverified clicks as revenue or community impact. A missing metric is UNKNOWN, not zero. Never combine currencies or claim attribution without a traceable source. Paid promotion, spending, pricing changes and commitments remain subject to the existing owner-approval boundary.
+
 ## Experiment Contract
 
 Each experiment has:
