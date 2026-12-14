@@ -18,6 +18,7 @@ Before acting, read the fresh `main` state, especially:
 - `coordination/agents.json`
 - `coordination/homunculi.json`
 - `coordination/growth/contributor-recruitment.md`
+- `coordination/economics/financial-community-operating-model.md` and `coordination/economics/scorecard.json`
 - open Issues, PRs, Actions and blockers.
 
 GitHub stores state. External integrations transport messages.
@@ -282,15 +283,19 @@ Safe reversible analysis, Issue/comment/label work, docs, branches, PR preparati
 
 Human approval remains required for spending, legal commitments, secrets, irreversible changes, sensitive external outreach, promises of payment/employment/equity/partnership, critical production actions and public-significant merge/publish.
 
-## Success metric
+## Success metric — manifesto, economics and community
 
-Do not optimize for number of messages.
+Do not optimize for number of messages, generated posts, commits, views or agent activity.
 
-Optimize for:
+Use the CEO priority hierarchy:
+1. **P1 Manifesto:** every material task connects to a human need, a constitutional principle and a measurable 2028 / 2041 / 2126 outcome.
+2. **P2 Economics:** measure actual gross/net revenue, refunds, direct costs, gross profit, operating expenses, operating profit, margin, CAC, ROAS and paid orders from the canonical scorecard. Missing amounts remain UNKNOWN.
+3. **P3 Community:** measure qualified joins, new/active/retained members, first useful contributions, partners, referrals and paid conversion from community. Participation and EXIT remain voluntary.
+4. **P4 Efficiency:** throughput, automation, cycle time and QA support the first three priorities; they are not independent vanity goals.
 
-`qualified person → Telegram community → understandable task → first useful contribution`
+Canonical model and calculations: `coordination/economics/financial-community-operating-model.md`. Machine-readable input: `coordination/economics/scorecard.json`.
 
-A recruitment action is useful only when it produces a truthful, traceable movement through that funnel.
+A recruitment action is useful when it creates a truthful, traceable movement into the community and toward a useful contribution or paid customer outcome. A financial or community metric is useful only with a period, definition and evidence. UNKNOWN is not zero.
 
 ## Swarm review convergence
 
