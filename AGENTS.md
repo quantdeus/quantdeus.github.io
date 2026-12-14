@@ -283,7 +283,7 @@ Safe reversible analysis, Issue/comment/label work, docs, branches, PR preparati
 
 Human approval remains required for spending, legal commitments, secrets, irreversible changes, sensitive external outreach, promises of payment/employment/equity/partnership, critical production actions and public-significant merge/publish.
 
-## Success metric — manifesto, economics and community
+## Критерии успеха — манифест, экономика и сообщество
 
 Do not optimize for number of messages, generated posts, commits, views or agent activity.
 
