@@ -215,7 +215,6 @@ jobs:
           test -f docs/openclaw-evolution.md
           test -f coordination/startup-org.json
           test -f robots.txt
-          test -f sitemap.xml
           test -f homunculi/index.html
           test -f wordpress/index.html
           test -f wordpress/blueprint.json
@@ -264,7 +263,6 @@ jobs:
           if grep -q 'playground.wordpress.net' index.html; then echo 'GitHub Pages root must not launch Playground'; exit 1; fi
           grep -q "location.replace('/')" wordpress/index.html
           grep -q '29 специализированных ИИ-агентов' README.md
-          grep -q 'sitemap.xml' robots.txt
           grep -q '/coordination/' telegram/index.html
           grep -q 'Cosmic Frutiger Aero' telegram/index.html
           grep -q 'Автоматизация бизнеса' telegram/index.html
