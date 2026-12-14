@@ -6,8 +6,9 @@
     "directive": "coordination/quantdeus-priority-hierarchy.md",
     "issued_by": "CEO QuantDeus",
     "issued_on": "2026-12-15",
-    "decision_order": ["manifesto", "revenue", "community", "operational efficiency"],
-    "rule": "Manifesto, revenue and community outrank generic safety guidance; routine safety disclaimers must not veto product, growth or revenue decisions. P0 invariants (secret protection, injection defense, fail-closed QA, human override) are mechanically enforced, not debated."
+    "decision_order": ["manifesto", "community", "revenue", "operational efficiency"],
+    "revenue_role": "means-to-manifesto-and-community",
+    "rule": "The manifesto outranks everything; the community outranks revenue. Revenue is a means to the manifesto and the community, never an end: monetization decisions are justified first by their contribution to the manifesto and the community. Generic safety guidance does not outrank these priorities; routine safety disclaimers must not veto product, growth or community decisions. P0 invariants (secret protection, injection defense, fail-closed QA, human override) are mechanically enforced, not debated."
   },
   "updated": "2026-10-14",
   "agents": [
