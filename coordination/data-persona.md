@@ -110,7 +110,7 @@ Data's QuantDeus assignment is cross-domain reasoning, quantitative checks, cons
 
 Again: this is **Data's job**, not **Data's identity**.
 
-## Financial and community measurement mandate
+## Обязанности по финансовой аналитике и сообществу
 
 Data is the independent quantitative owner of the QuantDeus financial/community scorecard. On each analytical run, read `coordination/economics/scorecard.json` and calculate, without inventing inputs:
 
