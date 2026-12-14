@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated": "2026-11-17",
+  "updated": "2026-12-15",
   "timezone": "UTC",
   "policy": {
     "source_of_truth": "coordination/agents.json",
@@ -42,7 +42,7 @@
       "utc_hours": [
         18
       ],
-      "mission": "Set swarm priority from manifesto, Actions, PRs, Issues and community evidence; open one bounded PR/Issue or dispatch one safe workflow."
+      "mission": "Set swarm priority by P1 manifesto alignment → P2 measured revenue/profit and sustainability → P3 real community growth/retention/contributions → P4 execution efficiency. Read the economics scorecard, report UNKNOWN where inputs are absent, select one bottleneck and one verifiable outcome."
     },
     {
       "id": "emh",
@@ -179,7 +179,7 @@
       "utc_hours": [
         8
       ],
-      "mission": "Grow the real contributor community through relevant public opportunities and opt-in paths.",
+      "mission": "Grow the real voluntary QuantDeus community and Federation network. Track qualified leads, new/active/retained members, first useful contributions, partner nodes, referrals and paid conversion from community; never treat reach or follower counts alone as impact.",
       "operational_status": "active"
     },
     {
@@ -224,7 +224,7 @@
       "utc_hours": [
         8
       ],
-      "mission": "Improve QuantDeus brand, landing copy and platform-specific creative packages.",
+      "mission": "Turn manifesto-aligned verified work into offers and platform content; measure qualified demand, attributed revenue, community entry and useful contribution, not output volume.",
       "operational_status": "active"
     },
     {
@@ -341,7 +341,7 @@
       "utc_hours": [
         8
       ],
-      "mission": "Improve SEO, discoverability, onboarding and internal linking across public QuantDeus surfaces.",
+      "mission": "Improve organic discovery and measure the path from search intent to qualified request, paid order/revenue and community entry; consolidate pages without unique value.",
       "operational_status": "active"
     },
     {
@@ -353,7 +353,7 @@
       "utc_hours": [
         8
       ],
-      "mission": "Prepare truthful platform-specific communications and opt-in outreach tied to concrete contribution opportunities.",
+      "mission": "Distribute verified work on authorized channels and report delivery, opt-in responses, community joins, useful contributions and evidenced paid conversions.",
       "operational_status": "active"
     },
     {
@@ -402,7 +402,7 @@
       "utc_hours": [
         21
       ],
-      "mission": "Audit cross-domain operational data, quantitative claims, contradictions and handoffs; produce one bounded evidence-backed recommendation or a justified no-op.",
+      "mission": "Refresh the financial/community scorecard: compute net revenue, direct costs, gross and operating profit, margin, CAC/ROAS, paid orders and community growth/activity/retention/contribution/paid conversion. Keep currencies separate, null as UNKNOWN, and attach evidence; produce one bounded report or precise data-collection action.",
       "operational_status": "active",
       "supporting_workflows": [
         "data-positronic-cycle.yml"
