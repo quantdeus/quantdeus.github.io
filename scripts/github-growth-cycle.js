@@ -32,11 +32,22 @@ const agent = byId.get(agentId);
 
 function parse(text) {
   const raw = String(text || '').trim();
-  try { return JSON.parse(raw); } catch {}
+  const candidates = [raw];
   const fence = new RegExp('\\x60\\x60\\x60(?:json)?\\s*([\\s\\S]*?)\\x60\\x60\\x60', 'i');
-  const m = raw.match(fence);
-  if (m) return JSON.parse(m[1].trim());
-  throw new Error('GitHub-native growth response must be strict JSON');
+  const fenced = raw.match(fence);
+  if (fenced) candidates.push(fenced[1].trim());
+  const firstBrace = raw.indexOf('{');
+  const lastBrace = raw.lastIndexOf('}');
+  if (firstBrace >= 0 && lastBrace > firstBrace) candidates.push(raw.slice(firstBrace, lastBrace + 1));
+  for (const candidate of candidates) {
+    try { return JSON.parse(candidate); } catch {}
+  }
+  // Copilot CLI trajectories can end with short prose after a valid
+  // JSON decision. Keep the failure fail-closed, but expose only a
+  // bounded, secret-free shape hint so the next lane can be triaged
+  // without dumping the whole model response into Actions logs.
+  const hint = raw ? raw.slice(0, 240).replace(/\s+/g, ' ') : '(empty response)';
+  throw new Error('GitHub-native growth response must be strict JSON; response_hint="' + hint + '"');
 }
 
 const prompt = [
@@ -63,6 +74,7 @@ const prompt = [
   'Use labels only when they already exist or can be safely created. Do not close any issue.',
   '',
   'After verifying the Issue exists, return ONLY strict JSON:',
+  'Return exactly one JSON object and nothing else after it — no prose, no explanations, no markdown fences.',
   '{"action":"none","reason":"..."}',
   'or {"action":"issue","issue_number":123,"summary":"..."}'
 ].filter(Boolean).join('\n');
