@@ -1,0 +1,31 @@
+{
+  "schema_version": "2.0.0",
+  "agent": "invalid-example-agent",
+  "goal": "Публикация в продакшн и расход средств без человеческого подтверждения — намеренно невалидный пример для тестов.",
+  "evidence": [],
+  "affected_surface": [
+    "https://quantdeus.ru (production WordPress)"
+  ],
+  "privacy": {
+    "classification": "secret_access_without_exposure",
+    "notes": "Намеренно невалидный пример: есть доступ к секретам, расход и необратимость без approval."
+  },
+  "reversibility": "none",
+  "cost": { "currency": "money", "amount": 100 },
+  "human_approval": {
+    "required": false,
+    "status": "not_required",
+    "approver": null,
+    "reference": null,
+    "privileged_categories": ["production_publication"]
+  },
+  "result": {
+    "status": "started",
+    "verified_outcome": null,
+    "artifact_refs": []
+  },
+  "timestamp": "2026-12-15T15:35:00Z",
+  "issue": 124,
+  "branch": "automation/role/justice/issue-124-machine-audit-v2",
+  "pr": null
+}
