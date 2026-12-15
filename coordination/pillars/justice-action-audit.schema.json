@@ -1,0 +1,165 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://quantdeus.ru/coordination/pillars/justice-action-audit.schema.json",
+  "title": "QuantDeus autonomous action audit record",
+  "description": "Машиночитаемая запись аудита автономного действия QuantDeus (v2, Issue #124). Человеческое подтверждение обязательно для публикации в продакшн, расходов, доступа к секретам и необратимых действий; валидатор scripts/justice-action-audit-validate.mjs дополнительно запрещает выполнять привилегированные действия без статуса approved.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "agent",
+    "goal",
+    "evidence",
+    "affected_surface",
+    "privacy",
+    "reversibility",
+    "cost",
+    "human_approval",
+    "result",
+    "timestamp"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "2.0.0",
+      "description": "Версия схемы аудита. Валидатор отклоняет неподдерживаемые версии."
+    },
+    "agent": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*$",
+      "minLength": 1,
+      "maxLength": 64,
+      "description": "Идентификатор агента-исполнителя, например justice."
+    },
+    "goal": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 500,
+      "description": "Наблюдаемый результат, ради которого выполняется действие."
+    },
+    "evidence": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1, "maxLength": 500 },
+      "description": "Ссылки на проверяемые основания: Issue, PR, файлы репозитория, запуски или источники. Минимум одна запись."
+    },
+    "affected_surface": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1, "maxLength": 500 },
+      "description": "Люди и системы, которые действие может изменить."
+    },
+    "privacy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["classification"],
+      "properties": {
+        "classification": {
+          "enum": ["none", "public_only", "personal_data_minimized", "secret_access_without_exposure"],
+          "description": "Сама запись аудита никогда не должна содержать значения секретов или лишние персональные данные."
+        },
+        "notes": { "type": "string", "maxLength": 500 }
+      }
+    },
+    "reversibility": {
+      "enum": ["high", "medium", "low", "none"],
+      "description": "none означает необратимое действие и требует привилегированной категории irreversible_change."
+    },
+    "cost": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["currency", "amount"],
+      "properties": {
+        "currency": { "enum": ["none", "credits", "money", "compute"] },
+        "amount": { "type": "number", "minimum": 0 },
+        "notes": { "type": "string", "maxLength": 500 }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "currency": { "const": "none" } } },
+          "then": { "properties": { "amount": { "const": 0 } } }
+        }
+      ],
+      "description": "amount > 0 требует привилегированной категории spending."
+    },
+    "human_approval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["required", "status", "approver", "reference", "privileged_categories"],
+      "properties": {
+        "required": { "type": "boolean" },
+        "status": { "enum": ["not_required", "pending", "approved", "rejected"] },
+        "approver": { "type": ["string", "null"], "description": "Идентификатор подтвердившего человека; обязателен при статусе approved." },
+        "reference": { "type": ["string", "null"], "description": "Проверяемая ссылка на подтверждение, например комментарий в Issue; обязательна при статусе approved." },
+        "privileged_categories": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "production_publication",
+              "deployment",
+              "spending",
+              "secrets_access",
+              "irreversible_change",
+              "sensitive_outreach",
+              "third_party_commitment"
+            ]
+          },
+          "description": "Наличие любой категории означает, что human_approval.required должно быть true."
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "required": { "const": true } } },
+          "then": {
+            "properties": {
+              "status": { "const": "approved" },
+              "approver": { "type": "string", "minLength": 1 },
+              "reference": { "type": "string", "minLength": 1 }
+            },
+            "required": ["status", "approver", "reference"]
+          }
+        },
+        {
+          "if": { "properties": { "required": { "const": false } } },
+          "then": {
+            "properties": {
+              "status": { "const": "not_required" },
+              "approver": { "const": null },
+              "reference": { "const": null },
+              "privileged_categories": { "maxItems": 0 }
+            }
+          }
+        }
+      ]
+    },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "verified_outcome", "artifact_refs"],
+      "properties": {
+        "status": { "enum": ["planned", "started", "completed", "blocked", "failed", "not_measured"] },
+        "verified_outcome": {
+          "type": ["string", "null"],
+          "description": "Наблюдаемое подтверждение результата; обязательно непустое при статусе completed."
+        },
+        "artifact_refs": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 },
+          "description": "Ссылки на созданные артефакты; минимум одна при статусе completed."
+        }
+      }
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$",
+      "description": "Время записи аудита в ISO 8601 UTC."
+    },
+    "issue": { "type": ["integer", "null"], "minimum": 1 },
+    "branch": { "type": ["string", "null"] },
+    "pr": { "type": ["integer", "null"], "minimum": 1 }
+  }
+}
