@@ -1,0 +1,41 @@
+{
+  "schema_version": "2.0.0",
+  "agent": "justice",
+  "goal": "Создать машиночитаемую схему аудита автономных действий QuantDeus и валидатор без внешних зависимостей (Issue #124).",
+  "evidence": [
+    "https://github.com/quantdeus/quantdeus.github.io/issues/124",
+    "coordination/pillars/justice.md",
+    "coordination/civilization-doctrine.json"
+  ],
+  "affected_surface": [
+    "github:quantdeus/quantdeus.github.io#124",
+    "coordination/pillars/justice-action-audit.schema.json",
+    "scripts/justice-action-audit-validate.mjs"
+  ],
+  "privacy": {
+    "classification": "none",
+    "notes": "Персональные данные и значения секретов в запись аудита не включаются."
+  },
+  "reversibility": "high",
+  "cost": { "currency": "none", "amount": 0 },
+  "human_approval": {
+    "required": false,
+    "status": "not_required",
+    "approver": null,
+    "reference": null,
+    "privileged_categories": []
+  },
+  "result": {
+    "status": "completed",
+    "verified_outcome": "Схема, валидируемый пример, намеренно невалидный пример и тесты добавлены на ветке automation/role/justice/issue-124-machine-audit-v2; публикация в main не выполняется.",
+    "artifact_refs": [
+      "coordination/pillars/justice-action-audit.schema.json",
+      "scripts/justice-action-audit-validate.mjs",
+      "scripts/tests/justice-action-audit.test.mjs"
+    ]
+  },
+  "timestamp": "2026-12-15T15:35:00Z",
+  "issue": 124,
+  "branch": "automation/role/justice/issue-124-machine-audit-v2",
+  "pr": null
+}
