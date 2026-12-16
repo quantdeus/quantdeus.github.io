@@ -8,7 +8,7 @@ const repo=process.env.GITHUB_REPOSITORY, token=process.env.GITHUB_TOKEN;
 const hubIssue=Number(process.env.QUANTDEUS_COORDINATION_HUB_ISSUE||9);
 if(!repo||!token) process.exit(1);
 const env={...process.env,GH_TOKEN:token};
-const gh=a=>execFileSync('gh',a,{encoding:'utf8',env,stdio:['ignore','pipe','pipe']}).trim();
+const gh=a=>execFileSync('gh',a,{encoding:'utf8',env,stdio:['ignore','pipe','pipe'],maxBuffer:16*1024*1024}).trim();
 const j=a=>{const s=gh(a);return s?JSON.parse(s):null};
 const labels=i=>(i.labels||[]).map(x=>typeof x==='string'?x:x.name);
 const age=(v,now)=>{const t=Date.parse(v||'');return Number.isFinite(t)?Math.max(0,(now-t)/36e5):0};
