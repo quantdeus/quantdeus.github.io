@@ -53,6 +53,9 @@ jobs:
           node --check vercel-dispatcher/api/quantdeus/community.js
           node --check vercel-dispatcher/api/quantdeus/orders.js
 
+      - name: Проверить OpenRouter free/auto signed route bridge
+        run: node --test vercel-dispatcher/tests/openrouter-free-bridge.test.mjs
+
       - name: Протестировать forum and store API authorization and order flow
         run: node --test vercel-dispatcher/tests/portal-api.test.mjs
 
