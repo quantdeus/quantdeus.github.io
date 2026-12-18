@@ -19,6 +19,14 @@ on:
         required: false
         type: boolean
         default: false
+      openrouter_mode:
+        description: OpenRouter route for a manual role run; Auto Router may bill the selected model
+        required: false
+        type: choice
+        options:
+          - free
+          - auto
+        default: free
 
 permissions:
   contents: write
@@ -54,7 +62,8 @@ jobs:
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           QD_OPENROUTER_ONLY: 'true'
-          QD_OPENROUTER_FREE_ONLY: 'true'
+          QD_OPENROUTER_MODE: ${{ inputs.openrouter_mode || 'free' }}
+          QD_OPENROUTER_FREE_ONLY: ${{ inputs.openrouter_mode == 'auto' && 'false' || 'true' }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           INPUT_AGENT_ID: ${{ inputs.agent_id }}
           INPUT_ISSUE_NUMBER: ${{ inputs.issue_number }}

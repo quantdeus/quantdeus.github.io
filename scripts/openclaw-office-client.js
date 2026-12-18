@@ -110,19 +110,26 @@ async function askOnce({ profile, messages, metadata, trusted = false, timeoutMs
     };
     const brokerGithubToken = process.env.GITHUB_TOKEN || process.env.GH_TOKEN;
     if (brokerGithubToken) headers['x-quantdeus-github-token'] = brokerGithubToken;
-    // Ephemeral credential only for the signed Actions -> Vercel free-only lane.
-    // Never send the key to an untrusted URL or put it into the JSON body.
+    // Ephemeral credential only for a signed main-branch OpenRouter lane.
+    // The free lane remains the default; Auto Router is an explicit manual opt-in.
     if (process.env.QD_OPENROUTER_ONLY === 'true') {
+      const routeMode = String(
+        process.env.QD_OPENROUTER_MODE ||
+        (process.env.QD_OPENROUTER_FREE_ONLY === 'true' ? 'free' : 'auto')
+      ).trim();
+      if (!['free', 'auto'].includes(routeMode)) {
+        throw officeError('OPENROUTER_ROUTE_MODE_INVALID', {code:'OPENROUTER_ROUTE_MODE_INVALID'});
+      }
       const targetUrl = process.env.OPENCLAW_VERCEL_URL || DEFAULT_VERCEL_URL;
       const target = new URL(targetUrl);
       if (target.protocol !== 'https:' || target.origin !== 'https://quantdeus.vercel.app' ||
           target.pathname !== '/api/quantdeus/openclaw') {
-        throw officeError('OPENROUTER_FREE_ROUTE_UNTRUSTED_TARGET', {code:'OPENROUTER_FREE_UNTRUSTED_TARGET'});
+        throw officeError('OPENROUTER_ROUTE_UNTRUSTED_TARGET', {code:'OPENROUTER_ROUTE_UNTRUSTED_TARGET'});
       }
-      // Challenge the runtime before sending the key or executing any agent.
-      // An old deployment will 405 this route and cannot silently use a paid model.
+      // Verify that the deployed runtime understands the requested route mode
+      // before forwarding the ephemeral key or starting an agent.
       const probeUrl = new URL(targetUrl);
-      probeUrl.searchParams.set('qd_route', 'openrouter-free-capability');
+      probeUrl.searchParams.set('qd_route', 'openrouter-route-capability');
       const probe = await fetch(probeUrl.toString(), {
         method:'GET',
         headers:{authorization:'Bearer ' + oidc,accept:'application/json'},
@@ -130,10 +137,14 @@ async function askOnce({ profile, messages, metadata, trusted = false, timeoutMs
       });
       let capability = null;
       if (probe.ok) { try { capability = await probe.json(); } catch {} }
-      if (!probe.ok || capability?.free_only_supported !== true || capability?.contract_version !== 1) {
-        throw officeError('OPENROUTER_FREE_RUNTIME_NOT_DEPLOYED', {code:'OPENROUTER_FREE_RUNTIME_NOT_DEPLOYED',status:503,transient:true});
+      const supported = routeMode === 'free'
+        ? capability?.free_only_supported === true
+        : capability?.auto_supported === true;
+      if (!probe.ok || !supported || capability?.contract_version !== 2) {
+        throw officeError('OPENROUTER_ROUTE_RUNTIME_NOT_DEPLOYED', {code:'OPENROUTER_ROUTE_RUNTIME_NOT_DEPLOYED',status:503,transient:true});
       }
       headers['x-quantdeus-openrouter-only'] = 'true';
+      headers['x-quantdeus-openrouter-mode'] = routeMode;
       const key = String(process.env.OPENROUTER_API_KEY || '').trim();
       if (key) headers['x-quantdeus-openrouter-key'] = key;
     }

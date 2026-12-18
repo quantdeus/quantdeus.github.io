@@ -4,7 +4,7 @@ import { getVercelOidcToken } from '@vercel/oidc';
 import { cleanupOfficeRequest, runOfficeAgent, ensureOfficeWindow } from '../../lib/office-session.js';
 import { publicReadMcpSource } from '../../lib/public-read-mcp-source.js';
 import bingxVstMcpHandler from '../../lib/bingx-vst-mcp-handler.js';
-import { freeOnlyBridge } from '../../lib/openrouter-free-bridge.js';
+import { openRouterBridge } from '../../lib/openrouter-free-bridge.js';
 import { selectReadyFastRoutes, markFastRouteFailure, nextFastRouteRetrySeconds } from '../../lib/fast-chat-route-health.js';
 import {
   getBalance as getBingxVstBalance,
@@ -488,6 +488,26 @@ async function cachedProbeChatCandidate(candidate, requireTools = false) {
 export default async function handler(req, res) {
   const qdRoute = String(req.query?.qd_route || '');
 
+  // Versioned signed capability probe for the free and Auto Router lanes.
+  if (qdRoute === 'openrouter-route-capability') {
+    if (req.method !== 'GET') return res.status(405).json({ok:false,error:'method_not_allowed'});
+    try {
+      const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i,'');
+      const claims = await verify(token);
+      if (claims.repository !== REPOSITORY || claims.ref !== 'refs/heads/main') {
+        return res.status(403).json({ok:false,error:'not_authorized_main_repository'});
+      }
+      return res.status(200).json({
+        ok:true,
+        free_only_supported:true,
+        auto_supported:true,
+        contract_version:2
+      });
+    } catch {
+      return res.status(401).json({ok:false,error:'invalid_oidc'});
+    }
+  }
+
   // Signed compatibility preflight. Prevent new free-only callers from hitting
   // an old deployment that could silently select a paid-capable provider.
   if (qdRoute === 'openrouter-free-capability') {
@@ -643,7 +663,7 @@ export default async function handler(req, res) {
         repository: REPOSITORY
       };
     }
-    const freeLane = freeOnlyBridge(req, claims, {vercelInternal});
+    const openRouterLane = openRouterBridge(req, claims, {vercelInternal});
     const trustedOffice = vercelInternal ? false : trustedOfficeRequest(req, claims);
     const hourlyOffice = !vercelInternal && trustedOffice && hourlyOfficeRequest(req, claims);
     const autonomousWorker = !vercelInternal && trustedOffice && autonomousWorkerRequest(req, claims);
@@ -737,8 +757,8 @@ export default async function handler(req, res) {
       maxTokens = 8192,
       priority = 100
     }) => {
-      // Once free-only is requested, never probe or configure a paid-capable fallback.
-      if (freeLane.enabled && id !== 'quantdeus-openrouter') return;
+      // Once a restricted OpenRouter lane is requested, never probe or configure another provider.
+      if (openRouterLane.enabled && id !== 'quantdeus-openrouter') return;
       const apiKey = String(key || '').trim();
       const modelId = String(model || '').trim();
       const normalizedBaseUrl = String(baseUrl || '').trim().replace(/\/+$/, '');
@@ -858,11 +878,11 @@ export default async function handler(req, res) {
     addProvider({
       id: 'quantdeus-openrouter',
       keyEnv: 'OPENROUTER_API_KEY',
-      key: freeLane.enabled ? freeLane.key : process.env.OPENROUTER_API_KEY,
-      model: freeLane.enabled ? freeLane.model : (process.env.OPENROUTER_MODEL || process.env.QD_LLM_MODEL || 'openrouter/free'),
+      key: openRouterLane.enabled ? openRouterLane.key : process.env.OPENROUTER_API_KEY,
+      model: openRouterLane.enabled ? openRouterLane.model : (process.env.OPENROUTER_MODEL || process.env.QD_LLM_MODEL || 'openrouter/free'),
       baseUrl: 'https://openrouter.ai/api/v1',
       contextWindow: 131072,
-      priority: freeLane.enabled ? 1 : 100
+      priority: openRouterLane.enabled ? 1 : 100
     });
 
     // Reuse the existing Hermes production route when configured. The values stay
@@ -885,7 +905,7 @@ export default async function handler(req, res) {
     // Some Vercel accounts require payment verification even for zero-price models,
     // so the Gateway must not be an implicit production dependency.
     const gatewayModel = String(process.env.OPENCLAW_GATEWAY_MODEL || process.env.LLM_BRIDGE_MODEL || process.env.BROWSER_PLANNER_MODEL || '').trim();
-    if (!freeLane.enabled && gatewayModel) {
+    if (!openRouterLane.enabled && gatewayModel) {
       let gatewayToken = String(process.env.AI_GATEWAY_API_KEY || '').trim();
       if (!gatewayToken) { try { gatewayToken = await getVercelOidcToken(); } catch {} }
       addProvider({ id: 'quantdeus-vercel-gateway', keyEnv: 'QUANTDEUS_GATEWAY_REQUEST_TOKEN', key: gatewayToken, model: gatewayModel, baseUrl: 'https://ai-gateway.vercel.sh/v1', priority: 110 });
@@ -906,11 +926,10 @@ export default async function handler(req, res) {
     });
 
     const modelCandidates = probeCandidates.map(candidate => candidate.ref);
-    // The OpenRouter free router selects available free models that satisfy request
-    // requirements, including tool support. Do not spend scarce free-tier requests
-    // on a per-instance preflight; the explicit sequential tool smoke is separate. The real
-    // agent request remains authoritative and still fails closed on 429/errors.
-    const probeRows = freeLane.enabled
+    // The free router contract guarantees tool-capable candidate selection, so avoid
+    // burning free requests on a separate probe. Auto Router is probed for actual
+    // tool-call compatibility before the trusted agent turn is started.
+    const probeRows = openRouterLane.enabled && openRouterLane.mode === 'free'
       ? probeCandidates.map(candidate => ({
           candidate,
           probe: {
@@ -946,13 +965,13 @@ export default async function handler(req, res) {
 
     if (!healthyRefs.length) {
       // HTTP 429 proves rate limiting, not that the account's free quota is exhausted.
-      const freeRateLimited = freeLane.enabled && probeResults.some(probe => probe.status === 429);
-      console.warn('[openclaw-routing] no healthy provider passed the required probe' + (freeRateLimited ? ' (OpenRouter HTTP 429; quota state unverified)' : ''));
-      return res.status(freeRateLimited ? 429 : 503).json({
+      const openRouterRateLimited = openRouterLane.enabled && probeResults.some(probe => probe.status === 429);
+      console.warn('[openclaw-routing] no healthy provider passed the required probe' + (openRouterRateLimited ? ' (OpenRouter HTTP 429; route/model limit, not proof of free quota exhaustion)' : ''));
+      return res.status(openRouterRateLimited ? 429 : 503).json({
         ok: false,
-        error: freeRateLimited ? 'openrouter_rate_limited' : 'openclaw_no_healthy_model_route',
-        retry_safe: !freeRateLimited,
-        diagnosis: freeRateLimited ? 'http_429_quota_state_unverified' : 'no_healthy_model_route',
+        error: openRouterRateLimited ? 'openrouter_rate_limited' : 'openclaw_no_healthy_model_route',
+        retry_safe: !openRouterRateLimited,
+        diagnosis: openRouterRateLimited ? 'openrouter_route_rate_limited' : 'no_healthy_model_route',
         probes: probeResults
       });
     }
