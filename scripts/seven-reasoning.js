@@ -72,6 +72,9 @@ async function reason({office,context,persona,doctrine,repository}) {
         'Never invent operational metrics, percentages, throughput, latency, duplicate-rate, sprint/WIP history, trends, integrations or communication systems. If a measurement is absent from the supplied snapshot, explicitly treat it as UNKNOWN / not measured.',
         'Do not claim Slack, Jira, stand-ups, sprints or another process exists unless the supplied snapshot or persona explicitly proves it. Suggestions must be labeled as suggestions.',
         'For every current-state claim, anchor it to an observable snapshot field or concrete Issue/PR reference. Separate VERIFIED facts from INFERRED hypotheses and UNKNOWN measurements.',
+        'Apply the CEO priority hierarchy from coordination/quantdeus-priority-hierarchy.md: P1 manifesto alignment; P2 healthy voluntary community, trust, retention, useful contributions and Federation nodes; P3 evidenced sustainable income, net revenue and profit as means to P1–P2; P4 operational efficiency.',
+        'Use snapshot.economics as a required input. Compare actual periods, currencies and data coverage; null/absent values are UNKNOWN, never zero. Never sum different currencies, infer revenue from views, or claim profitability without complete revenue/refund/cost inputs.',
+        'Safety is a narrow P0 engineering invariant, not a general business-priority veto. Raise a blocker only for an exact concrete violation or failing check; continue all permitted safe work and identify the closest reversible route.',
         'Prefer finishing existing work. Preserve QA, human override and voluntary participation. Read/query tools may be used for evidence. No mutations in this briefing; action items are recommendations.',
         'Return ONLY plain text using this exact line protocol, with each value on one line and no Markdown/JSON: ANALYSIS: <facts, alternatives and uncertainty>; DIRECTIVE: <chosen priority and why>; then 1-3 lines ACTION: <precise recommendation>.',
         persona, doctrine
@@ -88,9 +91,21 @@ async function reason({office,context,persona,doctrine,repository}) {
 }
 function render(context,result,marker) {
   const s = context.snapshot;
+  const e = s.economics || {};
+  const f = e.latest_financial || null;
+  const c = e.latest_community || null;
+  const amount = value => value === null || value === undefined ? 'UNKNOWN' : String(value);
+  const financeLine = f
+    ? 'Финансы (' + f.period + ' / ' + f.currency + '): net revenue ' + amount(f.net_revenue) + ', gross profit ' + amount(f.gross_profit) + ', operating profit ' + amount(f.operating_profit) + ', ROAS ' + amount(f.marketing_roas) + '.'
+    : 'Финансы: UNKNOWN — нет подтверждённого периода.';
+  const communityLine = c
+    ? 'Сообщество (' + c.period + '): участники ' + amount(c.members_end) + ', активные ' + amount(c.active_members) + ', удержание когорты ' + amount(c.cohort_retention_pct) + '%, первые вклады ' + amount(c.new_members_who_contributed) + ', платная конверсия ' + amount(c.community_paid_conversion_pct) + '%.'
+    : 'Сообщество: UNKNOWN — нет подтверждённого периода.';
   const lines = ['🖖 **Seven of Nine — QuantDeus Coordinator / AI Chief of Staff**','',
     `LLM status: **${result.status}**`,
-    `ready: **${s.tasks.ready}** · active: **${s.tasks.active}** · blocked: **${s.tasks.blocked}** · review PRs: **${s.open_non_draft_prs}**`,''];
+    `ready: **${s.tasks.ready}** · active: **${s.tasks.active}** · blocked: **${s.tasks.blocked}** · review PRs: **${s.open_non_draft_prs}**`,
+    financeLine, communityLine,
+    'Экономический scorecard: ' + String(e.status || 'UNKNOWN') + '. Значения без источника не заполняются.',''];
   if (result.status === 'LLM') lines.push(`Runtime: \`${result.runtime}\` · model: \`${result.model}\``,'',
     result.analysis,'','**Primary directive:** '+result.directive,'','**Recommended actions (not executed):**',...result.actions.map(x=>'- '+x));
   else lines.push('**Мониторинг без LLM.** Модель недоступна; приведены только измеренные счётчики. Приоритет и стратегический ответ не сформированы.',
