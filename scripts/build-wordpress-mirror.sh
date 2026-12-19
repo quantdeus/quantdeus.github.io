@@ -74,6 +74,17 @@ ROOT="$TMP/site/quantdeus.ru"
 test -s "$ROOT/index.html"
 
 cp -a "$ROOT/." "$OUT/"
+
+# Publish the tracked SEO metadata in the artifact after the mirror copy.
+# The crawler only downloads WordPress URLs and does not copy repository-root files.
+for metadata_file in robots.txt sitemap.xml; do
+  if [[ ! -s "$metadata_file" ]]; then
+    echo "Missing tracked SEO metadata: $metadata_file" >&2
+    exit 1
+  fi
+  install -m 0644 "$metadata_file" "$OUT/$metadata_file"
+done
+
 touch "$OUT/.nojekyll"
 
 # Keep mutations/auth/API actions on canonical WordPress instead of the static mirror.
