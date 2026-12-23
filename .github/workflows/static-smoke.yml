@@ -49,12 +49,15 @@ jobs:
           node --check vercel-dispatcher/api/quantdeus/hermes.js
           node --check vercel-dispatcher/api/quantdeus/openclaw.js
           node --check vercel-dispatcher/lib/public-read-mcp-source.js
+          node --check vercel-dispatcher/lib/github-actions-dispatch-mcp-source.js
           node --check vercel-dispatcher/api/quantdeus/telegram.js
           node --check vercel-dispatcher/api/quantdeus/community.js
           node --check vercel-dispatcher/api/quantdeus/orders.js
 
       - name: Проверить OpenRouter free/auto signed route bridge
         run: node --test vercel-dispatcher/tests/openrouter-free-bridge.test.mjs
+      - name: Проверить GitHub Actions dispatch MCP
+        run: node scripts/qa/github-actions-dispatch-mcp.test.mjs
 
       - name: Протестировать forum and store API authorization and order flow
         run: node --test vercel-dispatcher/tests/portal-api.test.mjs
@@ -74,6 +77,7 @@ jobs:
           const source=fs.readFileSync('scripts/contributor-onboarding.js','utf8');
           const workflow=fs.readFileSync('.github/workflows/contributor-onboarding.yml','utf8');
           const hourly=fs.readFileSync('.github/workflows/quantdeus-hourly-openclaw.yml','utf8');
+          const dispatchMcp=fs.readFileSync('vercel-dispatcher/lib/github-actions-dispatch-mcp-source.js','utf8');
           const registry=JSON.parse(fs.readFileSync('coordination/contributors.json','utf8'));
           must(source.includes("OWNER_LOGIN = 'quantdeus'"), 'onboarding must pin CEO author');
           must(source.includes("issue.updated_at !== issue.created_at"), 'onboarding must reject edited approvals');
@@ -81,8 +85,8 @@ jobs:
           must(!source.includes('/collaborators/'), 'onboarding executor must never call collaborator API');
           must(workflow.includes("github.ref == 'refs/heads/main'"), 'onboarding workflow must run from main only');
           must(workflow.includes('persist-credentials: false'), 'onboarding checkout must not persist credentials');
-          must(hourly.includes("decision.action === 'onboard_contributor_readonly'"), 'Seven hourly dispatcher must expose guarded onboarding');
-          must(hourly.includes("contributor-onboarding.yml"), 'Seven must dispatch only the constrained onboarding executor');
+          must(hourly.includes('dispatch_github_workflow'), 'Seven hourly coordinator must use the dedicated Actions dispatch tool');
+          must(dispatchMcp.includes("'contributor-onboarding.yml'") && dispatchMcp.includes('onboarding_requires_immutable_ceo_authored_issue'), 'OpenClaw dispatch tool must expose only the immutable CEO-authored read-only onboarding executor');
           const egor=(registry.contributors||[]).find(x=>x.github_login==='goplay1937');
           must(egor && egor.requested_access==='public-read-only', 'Egor must be registered as public-read-only');
           must(egor.write_access_authorized===false && egor.workflow_write_authorized===false, 'Egor write/workflow authorization must remain false');
