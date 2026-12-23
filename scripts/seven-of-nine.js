@@ -4,6 +4,7 @@ const office = require('./openclaw-office-client');
 const { reason, inputDigest, render } = require('./seven-reasoning');
 const { readSwarmStatus } = require('./cloudflare-swarm-bridge');
 const { privileged, parseIssueCreateCommand, containsSensitiveMaterial } = require('./seven-command-gate');
+const { recentIssueComments } = require('./recent-issue-comments');
 
 async function main() {
   const repo = process.env.GITHUB_REPOSITORY;
@@ -60,7 +61,8 @@ async function main() {
       if (Number.isInteger(current) && current > 0) conversationIssueNumber = current;
     } catch {}
   }
-  const hub = ghJson(['issue','view',String(conversationIssueNumber),'--json','comments,title,url']);
+  const hubDetails = ghJson(['issue','view',String(conversationIssueNumber),'--json','title,url']) || {};
+  const hub = {...hubDetails, comments: recentIssueComments(gh,repo,conversationIssueNumber)};
 
   // Direct owner/admin commands use a narrow deterministic execution gate.
   // The LLM remains tool-free; only CREATE_ISSUE is allowed here.
