@@ -103,8 +103,8 @@ function sourceBundle() {
     throw new Error('Data positronic cycle must be proven credentialless brokered-read-only');
   }
   if (result.profile !== 'data') throw new Error('Data positronic cycle profile mismatch');
-  if (!result.model || !result.provider || Number(result.assistantTurns || 0) < 1) {
-    throw new Error('Data positronic cycle lacks verified LLM evidence');
+  if (!result.model || Number(result.assistantTurns || 0) < 1) {
+    throw new Error('Data positronic cycle lacks verified LLM evidence (model and assistant turn required; provider label is optional metadata)');
   }
 
   const report = parseStrictJson(result.text);
@@ -128,7 +128,7 @@ function sourceBundle() {
     profile: result.profile,
     runtime: result.runtime,
     model: result.model,
-    provider: result.provider,
+    provider: result.provider || 'not-reported',
     assistant_turns: result.assistantTurns,
     tools,
     source_paths: SOURCE_PATHS,

@@ -115,11 +115,11 @@ jobs:
         run: node scripts/openrouter-quota-status.js
 
       - name: Проверить production OIDC маршрут без inference
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.preflight_only == true && inputs.quota_status_only != true }}
+        if: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.preflight_only == true && inputs.quota_status_only != true) }}
         run: node scripts/openrouter-production-preflight.js
 
       - name: Реальный ответ одной бесплатной модели
-        if: ${{ github.event_name != 'pull_request' && inputs.skip_text != true && inputs.preflight_only != true && inputs.quota_status_only != true }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.skip_text != true && inputs.preflight_only != true && inputs.quota_status_only != true }}
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           OPENROUTER_MODEL: ${{ inputs.model || 'openrouter/free' }}

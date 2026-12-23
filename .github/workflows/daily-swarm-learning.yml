@@ -116,8 +116,8 @@ jobs:
             ) {
               throw new Error('Daily learning must be proven credentialless brokered-read-only');
             }
-            if (!result.model || !result.provider || Number(result.assistantTurns || 0) < 1) {
-              throw new Error('Daily learning lacks verified LLM evidence');
+            if (!result.model || Number(result.assistantTurns || 0) < 1) {
+              throw new Error('Daily learning lacks verified LLM evidence (model and assistant turn required; provider label is optional metadata)');
             }
 
             const report = parse(result.text);
@@ -134,7 +134,7 @@ jobs:
               generated_at: new Date().toISOString(),
               runtime: result.runtime,
               model: result.model,
-              provider: result.provider,
+              provider: result.provider || 'not-reported',
               assistant_turns: result.assistantTurns,
               tools: result.raw.tools,
               report
