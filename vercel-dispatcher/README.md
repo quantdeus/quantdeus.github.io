@@ -39,7 +39,7 @@ The endpoint is fail-closed and requires:
 The signed hourly Seven of Nine profile receives one dedicated stdio MCP tool: `dispatch_github_workflow`. GitHub MCP remains read-only. The Office route mints a short-lived GitHub App installation token scoped to the `quantdeus/quantdeus.github.io` repository and the `actions: write` permission, then exposes it only to that MCP child process. The workflow runner's own `GITHUB_TOKEN` keeps `actions: read`.
 
 The tool allows at most one dispatch per Office turn and is restricted to:
-- `agent-role-cron.yml` — requires a registered agent and an open `coord:active` / `coord:ready` Issue.
+- `agent-role-cron.yml` — requires a registered agent and an open `coord:task` Issue labeled `coord:active` or `coord:ready`.
 - `qa-self-heal.yml` — hourly dispatch is limited to the Actions lane and a verified completed failed run.
 - `octet-squad.yml` — requires an open `coord:task` + `squad-b:privileged` Issue.
 - `contributor-onboarding.yml` — requires an immutable CEO-authored read-only onboarding Issue with the expected labels.
