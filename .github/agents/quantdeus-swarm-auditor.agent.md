@@ -1,6 +1,6 @@
 ---
-name: QuantDeus Swarm Auditor
-description: Independently reviews a QuantDeus implementation pull request for correctness, security, architecture fit, evidence quality, and regression risk.
+name: Аудитор зеркального роя QuantDeus
+description: Независимо проверяет изменения QuantDeus на правильность, безопасность, соответствие архитектуре, качество доказательств и риск сбоев.
 tools:
   - read
   - search
