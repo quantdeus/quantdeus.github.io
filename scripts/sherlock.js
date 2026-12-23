@@ -3,6 +3,7 @@ const { execFileSync } = require('child_process');
 const {issueContext,digest:stateDigest,skipDialogue} = require('./dialogue-state');
 const fs = require('fs');
 const { reasonRole, renderRole } = require('./openclaw-role-dialogue');
+const {recentIssueComments}=require('./recent-issue-comments');
 
 const repo=process.env.GITHUB_REPOSITORY, token=process.env.GITHUB_TOKEN;
 const hubIssue=Number(process.env.QUANTDEUS_COORDINATION_HUB_ISSUE||9);
@@ -24,7 +25,7 @@ const targetAgent=i=>labels(i).find(x=>x.startsWith('agent:'))?.slice(6)||String
  const context={issue:issueContext(target)};
  const digest=stateDigest(context);
  const marker='<!-- qd-sherlock-digest:'+digest+' -->';
- const thread=j(['issue','view',String(destination),'--json','comments']);
+ const thread={comments:recentIssueComments(gh,repo,destination,100)};
  if(skipDialogue(thread.comments,marker)) return;
  const result=await reasonRole({profile:'sherlock',role:'Sherlock Holmes — Science Officer / Scientific Investigation Lead',context,repository:repo,protocol:'Use OBSERVE → competing hypotheses → falsification → root cause → smallest decisive test. Do not decide from labels alone.'});
  const body=renderRole({heading:'🕵️ **Sherlock Holmes — OpenClaw Science Officer**',result,marker});
