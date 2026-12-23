@@ -1573,9 +1573,13 @@ export default async function handler(req, res) {
         '- Dispatch only when evidence supports a single bounded action. Never dispatch merge/deploy/spending/secrets/security-role changes or unapproved outreach.'
       ] : []),
       '- Use only tool names that are actually exposed in this OpenClaw turn.',
-      '- GitHub reads/writes MUST use the exact github__* MCP tools. Never invent generic tool names such as edit, write, patch, commit, list_pull_requests or media:<url>.',
-      '- For repository file mutations use github__create_or_update_file; create a branch first with github__create_branch when the task requires a PR.',
-      '- For pull requests use github__search_pull_requests / github__get_pull_request / github__create_pull_request as exposed; do not guess aliases.',
+      ...(hourlyOffice ? [
+        '- GitHub MCP is read-only and uses github__* tools only for evidence. GitHub Actions workflow dispatch must use githubactions__dispatch_github_workflow, never a github__* mutation tool.'
+      ] : [
+        '- GitHub reads/writes MUST use the exact github__* MCP tools. Never invent generic tool names such as edit, write, patch, commit, list_pull_requests or media:<url>.',
+        '- For repository file mutations use github__create_or_update_file; create a branch first with github__create_branch when the task requires a PR.',
+        '- For pull requests use github__search_pull_requests / github__get_pull_request / github__create_pull_request as exposed; do not guess aliases.'
+      ]),
       '- A URL or Markdown link is content, never a tool name.',
       '- If a required capability is not exposed, stop safely and report the missing exact capability instead of attempting an alias.'
     ].join('\n') : '';
@@ -1822,7 +1826,7 @@ export default async function handler(req, res) {
       configured_fallbacks: fallbackModels,
       execution_mode: trustedOffice ? 'openclaw-agent-exec-trusted-tools' : 'openclaw-agent-exec-brokered-read-tools',
       tools: trustedOffice
-        ? { filesystem: true, github_mcp: true, public_repo_mcp: false, github_write: !hourlyOffice && !smokePhase, playwright_mcp: true, shell: false }
+        ? { filesystem: true, github_mcp: true, public_repo_mcp: false, github_write: !hourlyOffice && !smokePhase, github_actions_dispatch: hourlyOffice && Boolean(githubDispatchToken), playwright_mcp: true, shell: false }
         : { filesystem: false, github_mcp: false, public_repo_mcp: true, github_write: false, playwright_mcp: false, shell: false },
       doctor,
       runtime_maintenance: { vst_scheduler_retirement: vstSchedulerRetirement },
