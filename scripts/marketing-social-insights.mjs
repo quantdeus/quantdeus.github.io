@@ -12,6 +12,7 @@ const vkToken = process.env.VK_TOKEN_GROUP || '';
 
 const summary = ['# QuantDeus — экономная статистика соцсетей', '', 'Только чтение. Публикаций, комментариев и повторных попыток нет.', ''];
 let failures = 0;
+let successfulSources = 0;
 let apiCalls = {composio: 0, youtube: 0, vk: 0};
 const MAX_CALLS = Object.freeze({composio: 1, youtube: 1, vk: 1});
 
@@ -76,6 +77,7 @@ async function checkYouTube() {
       failures++; summary.push('⚠️ Ответ не содержит нужного канала. Без перебора подключений.'); return;
     }
     const st = channel.statistics || {};
+    successfulSources++;
     summary.push('✅ Публичная статистика доступна.',
       '| Подписчики | Просмотры | Видео |',
       '|---:|---:|---:|',
@@ -105,6 +107,7 @@ async function checkVK() {
     if (!j.response) { failures++; summary.push('⚠️ VK не предоставил статистику. Без повторов.'); return; }
     const g = Array.isArray(j.response) ? j.response[0] :
       Array.isArray(j.response.groups) ? j.response.groups[0] : j.response;
+    successfulSources++;
     summary.push('✅ Группа доступна. Участников: ' + n(g?.members_count) + '.',
       'Группа: https://vk.ru/' + VK_GROUP);
   } catch (e) { errorStatus('ВКонтакте', e); }
@@ -125,4 +128,9 @@ if (process.env.GITHUB_STEP_SUMMARY) {
   await appendFile(process.env.GITHUB_STEP_SUMMARY, report);
 }
 console.log(report);
-if (failures) process.exitCode = 1;
+if (failures && successfulSources === 0) {
+  console.error('SOCIAL_INSIGHTS_UNAVAILABLE: no platform returned usable data.');
+  process.exitCode = 1;
+} else if (failures) {
+  console.warn('SOCIAL_INSIGHTS_PARTIAL: ' + successfulSources + ' platform(s) returned usable data; ' + failures + ' source check(s) were unavailable.');
+}
