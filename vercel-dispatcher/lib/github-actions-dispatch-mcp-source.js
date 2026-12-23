@@ -1,8 +1,6 @@
 export function githubActionsDispatchMcpSource() {
   return [
     "'use strict';",
-    "const fs = require('fs');",
-    "const path = require('path');",
     "const REPO = 'quantdeus/quantdeus.github.io';",
     "const API = 'https://api.github.com/repos/' + REPO;",
     "const ALLOWED = {",
@@ -78,7 +76,8 @@ export function githubActionsDispatchMcpSource() {
     "      if (reason.length < 20 || reason.length > 500) throw new Error('reason_length_out_of_bounds');",
     "      const inputs = validateInputs(workflow, args.inputs || {});",
     "      if (workflow === 'agent-role-cron.yml') {",
-    "        const registry = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'coordination/agents.json'), 'utf8'));",
+    "        const registryFile = await github('/contents/coordination/agents.json?ref=main', readToken);",
+    "        const registry = JSON.parse(Buffer.from(String(registryFile.content || ''), 'base64').toString('utf8'));",
     "        if (!(registry.agents || []).some(agent => String(agent.id || '') === inputs.agent_id)) throw new Error('agent_id_not_registered');",
     "        const target = await verifyIssue(inputs.issue_number, readToken);",
     "        if (!target.labels.has('coord:active') && !target.labels.has('coord:ready')) throw new Error('issue_not_coord_active_or_ready');",
