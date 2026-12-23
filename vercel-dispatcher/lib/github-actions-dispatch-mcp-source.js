@@ -80,7 +80,7 @@ export function githubActionsDispatchMcpSource() {
     "        const registry = JSON.parse(Buffer.from(String(registryFile.content || ''), 'base64').toString('utf8'));",
     "        if (!(registry.agents || []).some(agent => String(agent.id || '') === inputs.agent_id)) throw new Error('agent_id_not_registered');",
     "        const target = await verifyIssue(inputs.issue_number, readToken);",
-    "        if (!target.labels.has('coord:active') && !target.labels.has('coord:ready')) throw new Error('issue_not_coord_active_or_ready');",
+    "        if (!target.labels.has('coord:task') || (!target.labels.has('coord:active') && !target.labels.has('coord:ready'))) throw new Error('issue_not_actionable_coord_task');",
     "      }",
     "      if (workflow === 'qa-self-heal.yml') {",
     "        if (inputs.lane !== 'actions') throw new Error('hourly_lane_may_only_dispatch_actions_repair');",
