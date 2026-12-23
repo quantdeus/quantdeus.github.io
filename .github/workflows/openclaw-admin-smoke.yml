@@ -36,6 +36,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - name: Проверить узкий GitHub Actions dispatch MCP
+        run: node scripts/qa/github-actions-dispatch-mcp.test.mjs
       - name: Проверить BingX VST signed authentication
         run: |
           node <<'NODE'
