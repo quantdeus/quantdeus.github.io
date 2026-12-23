@@ -1703,7 +1703,7 @@ export default async function handler(req, res) {
       'update_pull_request',
       'dispatch_github_workflow'
     ]);
-    const normalizedToolName = value => String(value || '').replace(/^github__/, '');
+    const normalizedToolName = value => String(value || '').replace(/^(?:github|githubactions)__/, '');
     const hasMutationEvidence = candidate => {
       const tools = Array.isArray(candidate?.toolSummary?.tools) ? candidate.toolSummary.tools : [];
       return tools.some(name => githubMutationTools.has(normalizedToolName(name)));
