@@ -96,6 +96,7 @@ test('actual role scripts do not trigger themselves through posted comments',()=
     require('node:child_process').execFileSync=(cmd,a)=>{
       if(cmd!=='gh')throw Error('unexpected command');
       if(a[1]==='list'&&a[0]==='issue') return JSON.stringify([{number:7,title:'Case',body:'Evidence',labels:['coord:task','coord:ready','agent:'+role],updatedAt:new Date().toISOString()}]);
+      if(a[0]==='api'&&String(a[1]||'').includes('/issues/')){const body=fs.existsSync(dir+'/'+role+'-posted.txt')?fs.readFileSync(dir+'/'+role+'-posted.txt','utf8'):'';return JSON.stringify(body?[{body,created_at:new Date().toISOString(),user:{login:'github-actions[bot]'}}]:[]);}
       if(a[0]==='pr')return '[]';
       if(a[1]==='view')return JSON.stringify({comments:fs.existsSync(dir+'/'+role+'-posted.txt')?[{body:fs.readFileSync(dir+'/'+role+'-posted.txt','utf8'),createdAt:new Date().toISOString()}]:[]});
       if(a[1]==='comment'){fs.writeFileSync(dir+'/'+role+'-posted.txt',a[a.indexOf('--body')+1]);return '';}
