@@ -10,7 +10,7 @@ permissions:
   contents: read
   issues: write
   pull-requests: read
-  actions: write
+  actions: read
   checks: read
   id-token: write
 
@@ -39,7 +39,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: node scripts/emh.js
 
-      - name: Запустить one guarded OpenClaw swarm tick
+      - name: Ask OpenClaw Office to coordinate and dispatch one bounded action
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           QD_OPENROUTER_ONLY: 'true'
@@ -49,66 +49,34 @@ jobs:
           node <<'NODE'
           const office = require('./scripts/openclaw-office-client');
 
-          function parseDecision(text) {
-            const raw = String(text || '').trim();
-            try { return JSON.parse(raw); } catch {}
-            const fenced = raw.match(/```(?:json)?\s*([\s\S]*?)```/i);
-            if (fenced) return JSON.parse(fenced[1].trim());
-            throw new Error('Hourly OpenClaw decision must be strict JSON');
-          }
-
-          async function github(path, options = {}) {
-            const response = await fetch('https://api.github.com' + path, {
-              ...options,
-              headers: {
-                authorization: 'Bearer ' + process.env.GITHUB_TOKEN,
-                accept: 'application/vnd.github+json',
-                'x-github-api-version': '2022-11-28',
-                'content-type': 'application/json',
-                ...(options.headers || {})
-              }
-            });
-            const raw = await response.text();
-            let data = null;
-            try { data = raw ? JSON.parse(raw) : null; } catch {}
-            if (!response.ok) throw new Error(`GitHub ${response.status}: ${raw.slice(0, 800)}`);
-            return data;
-          }
-
           (async () => {
             const hourUtc = new Date().getUTCHours();
             if (process.env.GITHUB_EVENT_NAME === 'schedule' && ![6, 18].includes(hourUtc)) {
               console.log(JSON.stringify({
-                ok:true,
-                action:'skip_llm_tick',
-                reason:'OpenRouter free-tier budget; full OpenClaw coordination runs at 09:00 and 21:00 MSK',
-                hour_utc:hourUtc
+                ok: true,
+                action: 'skip_llm_tick',
+                reason: 'OpenRouter free-tier budget; full OpenClaw coordination runs at 09:00 and 21:00 MSK',
+                hour_utc: hourUtc
               }));
               return;
             }
+
             const result = await office.ask({
               profile: 'seven-of-nine',
               trusted: true,
               messages: [{
                 role: 'user',
                 content: [
-                  'Hourly QuantDeus swarm tick.',
-                  'Read fresh main and coordination/agents.json first.',
-                  'Inspect open Issues and PRs in quantdeus/quantdeus.github.io.',
-                  'Inspect recent failed/degraded GitHub Actions runs when deciding whether qa-self-heal should be dispatched.',
-                  'GitHub MCP remains READ-ONLY in this coordinator lane. Do not mutate repository state through MCP here; dispatch a constrained executor instead.',
-                  'Choose at most ONE highest-priority actionable coord:active or coord:ready Issue that is not already represented by an open implementation PR.',
-                  'Respect any explicit target-agent or pillar ownership and act as Seven of Nine coordinating that specialist role.',
-                  'Return ONLY strict JSON in one of these forms:',
-                  '{"action":"comment","issue_number":123,"comment":"verified finding / concrete next bounded step with artifact references"}',
-                  '{"action":"dispatch_role","issue_number":123,"agent_id":"registered-agent-id","reason":"why this owner should execute now"}',
-                  '{"action":"repair_actions","run_id":123456789,"workflow":"Workflow name","reason":"evidence-backed failed Actions run"}',
-                  '{"action":"dispatch_squad","issue_number":123,"reason":"privileged implementation requires Squad B"}',
-                  '{"action":"onboard_contributor_readonly","issue_number":123,"reason":"immutable CEO-authored read-only contributor onboarding"}',
-                  '{"action":"none","reason":"NO_SAFE_ACTION: concrete blocker"}',
-                  'Never dispatch merge/deploy/spending/secrets/security-role changes/sensitive outreach/account registration. The only contributor-access exception is contributor-onboarding.yml, which is registry-only, grants no repository role, and requires an immutable CEO-authored Issue. Workflow/governance implementation requires an Issue carrying squad-b:privileged.',
-                  'Do not mark DONE unless acceptance criteria are actually verified.'
-                ].join('\n')
+                  'Hourly QuantDeus swarm tick. You are Seven of Nine coordinating the specialist agents.',
+                  'Read fresh main and coordination/agents.json. Inspect open Issues and PRs and recent failed/degraded GitHub Actions runs.',
+                  'GitHub MCP is strictly READ-ONLY. Do not write through GitHub MCP, shell, curl, or any alternate route.',
+                  'You may dispatch at most ONE workflow, and only by calling the exposed dispatch_github_workflow tool. The tool is the sole privileged Actions capability.',
+                  'Allowed workflows: agent-role-cron.yml, qa-self-heal.yml, octet-squad.yml, contributor-onboarding.yml, seven-priority-cycle.yml.',
+                  'Choose only an evidence-backed, bounded action. Prefer agent-role-cron.yml for one registered specialist and a specific coord:active/coord:ready Issue; qa-self-heal.yml only for a verified completed failed run; octet-squad.yml only for an explicitly squad-b:privileged Issue; contributor-onboarding.yml only for an immutable CEO-authored read-only onboarding Issue; seven-priority-cycle.yml only when a full Seven audit is warranted.',
+                  'Never dispatch merge/deploy/spending/secrets/security-role changes or unapproved outreach. Never dispatch more than one workflow.',
+                  'If no action is justified, do not call the tool and explain why. If dispatch_github_workflow is not exposed, report that GitHub App dispatch setup is missing; do not emulate it.',
+                  'Report the selected workflow, evidence, and result. Do not claim completion until the dispatched workflow itself is verified.'
+                ].join('\\n')
               }],
               metadata: {
                 source: 'quantdeus-hourly-openclaw',
@@ -122,110 +90,14 @@ jobs:
             if (result.runtime !== 'openclaw-agent-exec-trusted-tools') {
               throw new Error('Hourly dispatcher did not receive trusted OpenClaw tools');
             }
-
-            const decision = parseDecision(result.text);
             console.log(JSON.stringify({
               ok: true,
               runtime: result.runtime,
               model: result.model,
               profile: result.profile,
-              decision
+              tool_summary: result.toolSummary,
+              text: result.text
             }, null, 2));
-
-            if (decision.action === 'none') return;
-
-            const repository = process.env.GITHUB_REPOSITORY;
-            if (repository !== 'quantdeus/quantdeus.github.io') throw new Error('Unexpected repository');
-
-            async function verifiedIssue(issueNumber) {
-              if (!Number.isInteger(issueNumber) || issueNumber <= 0) throw new Error('Invalid issue_number');
-              const issue = await github(`/repos/${repository}/issues/${issueNumber}`);
-              if (issue.state !== 'open' || issue.pull_request) throw new Error('Target must be an open Issue, not a PR');
-              const labels = new Set((issue.labels || []).map(x => typeof x === 'string' ? x : x.name));
-              if (!labels.has('coord:active') && !labels.has('coord:ready')) {
-                throw new Error('Target Issue is not coord:active or coord:ready');
-              }
-              return { issue, labels };
-            }
-
-            async function dispatch(workflow, inputs) {
-              await github(`/repos/${repository}/actions/workflows/${workflow}/dispatches`, {
-                method: 'POST',
-                body: JSON.stringify({ ref: 'main', inputs })
-              });
-              console.log(JSON.stringify({ mutation: 'workflow_dispatch', workflow, inputs }, null, 2));
-            }
-
-            if (decision.action === 'comment') {
-              const issueNumber = Number(decision.issue_number);
-              const comment = String(decision.comment || '').trim();
-              await verifiedIssue(issueNumber);
-              if (comment.length < 20 || comment.length > 6000) throw new Error('Comment length outside guarded bounds');
-              const posted = await github(`/repos/${repository}/issues/${issueNumber}/comments`, {
-                method: 'POST',
-                body: JSON.stringify({ body: comment })
-              });
-              console.log(JSON.stringify({ mutation: 'issue_comment', issue_number: issueNumber, comment_url: posted.html_url }, null, 2));
-              return;
-            }
-
-            if (decision.action === 'dispatch_role') {
-              const issueNumber = Number(decision.issue_number);
-              await verifiedIssue(issueNumber);
-              const agentId = String(decision.agent_id || '').trim();
-              const registry = require('./coordination/agents.json');
-              const knownAgents = new Set((registry.agents || []).map(x => String(x.id || '').trim()).filter(Boolean));
-              if (!knownAgents.has(agentId)) throw new Error('Unknown registered agent_id: ' + agentId);
-              await dispatch('agent-role-cron.yml', { agent_id: agentId, issue_number: String(issueNumber) });
-              return;
-            }
-
-            if (decision.action === 'repair_actions') {
-              const runId = Number(decision.run_id);
-              if (!Number.isInteger(runId) || runId <= 0) throw new Error('Invalid failed Actions run_id');
-              const run = await github(`/repos/${repository}/actions/runs/${runId}`);
-              if (run.status !== 'completed' || !['failure','timed_out','action_required','startup_failure'].includes(String(run.conclusion || ''))) {
-                throw new Error('repair_actions requires a completed failed run');
-              }
-              await dispatch('qa-self-heal.yml', {
-                lane: 'actions',
-                trigger_run_id: String(runId),
-                trigger_workflow: String(decision.workflow || run.name || '').slice(0, 120)
-              });
-              return;
-            }
-
-            if (decision.action === 'onboard_contributor_readonly') {
-              const issueNumber = Number(decision.issue_number);
-              const { issue, labels } = await verifiedIssue(issueNumber);
-              if (String(issue.user?.login || '') !== 'quantdeus') {
-                throw new Error('Contributor onboarding requires a CEO-authored Issue');
-              }
-              if (!issue.created_at || issue.updated_at !== issue.created_at) {
-                throw new Error('Contributor onboarding approval Issue must remain unedited after creation');
-              }
-              if (!labels.has('coord:task') || !labels.has('quantdeus-target-agent:seven-of-nine')) {
-                throw new Error('Contributor onboarding requires coord:task + Seven target');
-              }
-              const body = String(issue.body || '');
-              if (!/read[- ]only/i.test(body) || !/workflow/i.test(body)) {
-                throw new Error('Contributor onboarding Issue must explicitly pin read-only + workflow restrictions');
-              }
-              await dispatch('contributor-onboarding.yml', { issue_number: String(issueNumber) });
-              return;
-            }
-
-            if (decision.action === 'dispatch_squad') {
-              const issueNumber = Number(decision.issue_number);
-              const { labels } = await verifiedIssue(issueNumber);
-              if (!labels.has('coord:task') || !labels.has('squad-b:privileged')) {
-                throw new Error('Squad B autonomous dispatch requires coord:task + squad-b:privileged');
-              }
-              await dispatch('octet-squad.yml', { issue_number: String(issueNumber) });
-              return;
-            }
-
-            throw new Error('Unsupported hourly action: ' + decision.action);
           })().catch(error => {
             if (office.isTransientError(error)) {
               console.warn('Hourly OpenClaw tick degraded: no scripted coordinator dialogue or deterministic decision fallback will run.');
@@ -236,8 +108,6 @@ jobs:
                 runtime: 'openclaw-unavailable',
                 reason: 'TRANSIENT_OPENCLAW: ' + String(error.message || error).slice(0, 500)
               }, null, 2));
-              // A degraded coordinator must not be reported as a successful Actions run.
-              // This does not disable Vercel Secrets or change Cloudflare.
               process.exitCode = 1;
               return;
             }
