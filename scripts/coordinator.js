@@ -1,5 +1,6 @@
 const fs = require('fs');
 const { execFileSync } = require('child_process');
+const { recentIssueComments } = require('./recent-issue-comments');
 const crypto = require('crypto');
 const office = require('./openclaw-office-client');
 const { doctrineSummary } = require('./doctrine');
@@ -155,7 +156,7 @@ async function maybeReplyToHumanIssue(event) {
   if (!author || authorType === 'bot' || /\[bot\]$/i.test(author)) return false;
 
   const marker = `<!-- qd-swarm-intake:${issue.number} -->`;
-  const current = ghJson(['issue','view',String(issue.number),'--json','comments']) || {};
+  const current = { comments: recentIssueComments(gh,repo,issue.number,100) };
   if ((current.comments || []).some(item => String(item.body || '').includes(marker))) {
     console.log(`Swarm intake already replied to Issue #${issue.number}.`);
     return false;
@@ -326,7 +327,7 @@ function handleAdminCoordinatorCommand(event) {
   const commentId = String(event.comment.id || '').trim();
   const receipt = commentId ? `<!-- qd-vst-test-dispatch:${commentId} -->` : '';
   if (receipt) {
-    const current = ghJson(['issue', 'view', String(number), '--json', 'comments']) || {};
+    const current = { comments: recentIssueComments(gh,repo,number,100) };
     if ((current.comments || []).some(item => String(item.body || '').includes(receipt))) {
       console.log(`VST test dispatch already receipted for comment ${commentId}.`);
       return true;
