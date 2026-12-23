@@ -2,6 +2,8 @@
 
 const fs = require('node:fs');
 const route = fs.readFileSync('vercel-dispatcher/api/quantdeus/openclaw.js', 'utf8');
+const dispatchMcp = fs.readFileSync('vercel-dispatcher/lib/github-actions-dispatch-mcp-source.js', 'utf8');
+const hourlyOpenClawWorkflow = fs.readFileSync('.github/workflows/quantdeus-hourly-openclaw.yml', 'utf8');
 const client = fs.readFileSync('scripts/openclaw-office-client.js', 'utf8');
 const officeSession = fs.readFileSync('vercel-dispatcher/lib/office-session.js', 'utf8');
 const site = fs.readFileSync('scripts/site-agent-reply.js', 'utf8');
@@ -91,6 +93,14 @@ for (const [ok, message] of [
   [siteWorkflow.includes('QUANTDEUS_ADMIN_GITHUB_USERS') && siteWorkflow.includes('issue_comment:'), 'site agent workflow passes the repository admin allowlist on comment turns'],
   [qaSelfHealWorkflow.includes('trigger_run_id:') && qaSelfHealWorkflow.includes('Проверить claimed repair PR exists') && qaFailureRadarWorkflow.includes('trigger_run_id') && qaFailureRadarWorkflow.includes('qa-self-heal.yml'), 'QA failure radar hands concrete failed-run evidence to self-heal, which verifies claimed repair artifacts'],
   [telegram.includes("require('./openclaw-office-client')") && telegram.includes("require('./prompt-shield')") && telegram.includes('taskShield = shieldInput(task, { allowToolRequests: true })') && telegram.includes('createAdminTask(agentId, safeTask, username)') && telegram.includes('trusted: true') && telegram.includes('Public mode — brokered read-tools'), 'Telegram public chat is shielded/brokered-read while the admin task path remains explicitly trusted for writes'],
+  [route.includes('mintGitHubActionsDispatchToken') && route.includes("permissions: { actions: 'write' }") && route.includes('QUANTDEUS_GITHUB_APP_PRIVATE_KEY') && route.includes("repositories: ['quantdeus.github.io']"), 'hourly dispatch token is minted from a GitHub App and scoped to this repository with Actions write only'],
+  [route.includes("hourlyOffice && String(req.body?.profile || '') === 'seven-of-nine'") && route.includes("githubactions__dispatch_github_workflow") && route.includes("QUANTDEUS_GITHUB_DISPATCH_TOKEN: githubDispatchToken"), 'dispatch tool is exposed only to the signed hourly Seven profile and receives an ephemeral App token'],
+  [route.includes("include: ['dispatch_github_workflow']") && route.includes("githubDispatchMcpPath") && route.includes("githubDispatchMcpSource()"), 'OpenClaw Office wires the narrow dedicated dispatch MCP server'],
+  [route.includes("'dispatch_github_workflow'") && route.includes("githubMutationTools") && route.includes("if (!safeRetry) break;"), 'successful dispatch evidence suppresses unsafe whole-agent retries'],
+  [dispatchMcp.includes("'agent-role-cron.yml'") && dispatchMcp.includes("'qa-self-heal.yml'") && dispatchMcp.includes("'octet-squad.yml'") && dispatchMcp.includes("'contributor-onboarding.yml'") && dispatchMcp.includes("'seven-priority-cycle.yml'") && dispatchMcp.includes('one_dispatch_per_office_turn_limit'), 'dispatch MCP has a fixed workflow allowlist and one-dispatch-per-turn ceiling'],
+  [dispatchMcp.includes('agent_id_not_registered') && dispatchMcp.includes('issue_not_coord_active_or_ready') && dispatchMcp.includes('repair_requires_verified_completed_failed_run') && dispatchMcp.includes('octet_requires_coord_task_and_squad_b_privileged') && dispatchMcp.includes('onboarding_requires_immutable_ceo_authored_issue'), 'dispatch MCP independently verifies registered agents, task labels, failed runs and onboarding approval'],
+  [hourlyOpenClawWorkflow.includes('actions: read') && !hourlyOpenClawWorkflow.includes('actions: write') && hourlyOpenClawWorkflow.includes('dispatch_github_workflow') && !hourlyOpenClawWorkflow.includes('async function dispatch(') && !hourlyOpenClawWorkflow.includes('/actions/workflows/'), 'hourly workflow delegates dispatch to OpenClaw and no longer owns workflow_dispatch execution'],
+  [hourlyOpenClawWorkflow.includes('GitHub MCP is strictly READ-ONLY') && hourlyOpenClawWorkflow.includes('at most ONE workflow'), 'hourly prompt preserves read-only MCP and one-action policy'],
   [vercel.functions['api/quantdeus/openclaw.js']?.maxDuration === 300, 'OpenClaw function has adequate timeout']
 ]) {
   if (!ok) throw new Error(`OpenClaw Office contract failed: ${message}`);
