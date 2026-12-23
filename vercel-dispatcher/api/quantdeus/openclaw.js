@@ -3,6 +3,7 @@ import { Sandbox } from '@vercel/sandbox';
 import { getVercelOidcToken } from '@vercel/oidc';
 import { cleanupOfficeRequest, runOfficeAgent, ensureOfficeWindow } from '../../lib/office-session.js';
 import { publicReadMcpSource } from '../../lib/public-read-mcp-source.js';
+import { githubActionsDispatchMcpSource } from '../../lib/github-actions-dispatch-mcp-source.js';
 import bingxVstMcpHandler from '../../lib/bingx-vst-mcp-handler.js';
 import { openRouterBridge } from '../../lib/openrouter-free-bridge.js';
 import { selectReadyFastRoutes, markFastRouteFailure, nextFastRouteRetrySeconds } from '../../lib/fast-chat-route-health.js';
@@ -36,6 +37,40 @@ let jwksAt = 0;
 const providerProbeCache = new Map();
 const PROVIDER_PROBE_OK_TTL_MS = 30 * 60 * 1000;
 const PROVIDER_PROBE_FAIL_TTL_MS = 60 * 1000;
+
+
+async function mintGitHubActionsDispatchToken() {
+  const appId = String(process.env.QUANTDEUS_GITHUB_APP_ID || '').trim();
+  const installationId = String(process.env.QUANTDEUS_GITHUB_APP_INSTALLATION_ID || '').trim();
+  const privateKeyRaw = String(process.env.QUANTDEUS_GITHUB_APP_PRIVATE_KEY || '');
+  if (!appId || !installationId || !privateKeyRaw) return null;
+  if (!/^\d+$/.test(appId) || !/^\d+$/.test(installationId)) throw new Error('github_app_identity_invalid');
+  const privateKey = privateKeyRaw.replace(/\\n/g, '\n');
+  const now = Math.floor(Date.now() / 1000);
+  const encode = value => Buffer.from(JSON.stringify(value)).toString('base64url');
+  const unsigned = encode({ alg: 'RS256', typ: 'JWT' }) + '.' + encode({ iat: now - 30, exp: now + 540, iss: appId });
+  const jwt = unsigned + '.' + crypto.sign('RSA-SHA256', Buffer.from(unsigned), privateKey).toString('base64url');
+  const response = await fetch('https://api.github.com/app/installations/' + installationId + '/access_tokens', {
+    method: 'POST',
+    headers: {
+      authorization: 'Bearer ' + jwt,
+      accept: 'application/vnd.github+json',
+      'x-github-api-version': '2022-11-28',
+      'content-type': 'application/json'
+    },
+    body: JSON.stringify({
+      repositories: ['quantdeus.github.io'],
+      permissions: { actions: 'write' }
+    })
+  });
+  const raw = await response.text();
+  let data = null;
+  try { data = raw ? JSON.parse(raw) : null; } catch {}
+  if (!response.ok || !data?.token) {
+    throw new Error('github_app_installation_token_failed_' + response.status + ': ' + raw.slice(0, 500));
+  }
+  return String(data.token);
+}
 
 function jsonPart(s) { return JSON.parse(Buffer.from(s, 'base64url').toString('utf8')); }
 async function jwks() {
@@ -691,6 +726,9 @@ export default async function handler(req, res) {
     if (trustedOffice && !githubToken) {
       return res.status(503).json({ ok: false, error: 'openclaw_trusted_github_token_missing' });
     }
+    // Only the signed hourly Seven/Coordinator lane may mint a repository-scoped
+    // GitHub App token, and that token is down-scoped to Actions dispatch only.
+    const githubDispatchToken = hourlyOffice ? await mintGitHubActionsDispatchToken() : null;
 
     if (octetHerald) {
       const metadata = req.body?.metadata || {};
@@ -1324,7 +1362,8 @@ export default async function handler(req, res) {
     const configPath = `${requestsDir}/quantdeus-config-${requestId}.json`;
     const promptPath = `${requestsDir}/quantdeus-prompt-${requestId}.txt`;
     const publicReadMcpPath = `${requestsDir}/quantdeus-public-read-mcp-${requestId}.js`;
-    ephemeralFiles = [configPath, promptPath, publicReadMcpPath];
+    const githubDispatchMcpPath = `${requestsDir}/quantdeus-github-actions-dispatch-mcp-${requestId}.js`;
+    ephemeralFiles = [configPath, promptPath, publicReadMcpPath, githubDispatchMcpPath];
     // Separate inference-only and tool-enabled OpenClaw state so a long MCP turn
     // cannot block or corrupt lightweight Sherlock/Tuvok/Seven dialogue cycles.
     const statePath = `${home}/.openclaw/quantdeus-state-${trustedOffice ? 'trusted-tools' : 'brokered-read-tools'}`;
@@ -1359,6 +1398,20 @@ export default async function handler(req, res) {
       profile: 'full',
       codeMode: false,
       allow: ['bundle-mcp', 'playwright__browser_navigate'],
+      deny: trustedDeny
+    } : hourlyOffice ? {
+      profile: 'full',
+      codeMode: false,
+      allow: [
+        'group:fs',
+        'bundle-mcp',
+        'github__*',
+        ...(githubDispatchToken ? ['githubactions__dispatch_github_workflow'] : []),
+        'playwright__browser_navigate',
+        'playwright__browser_snapshot',
+        'playwright__browser_find',
+        'playwright__browser_close'
+      ],
       deny: trustedDeny
     } : {
       profile: 'full',
@@ -1408,6 +1461,12 @@ export default async function handler(req, res) {
       toolFilter: {
         include: ['repository_status', 'get_issue', 'get_file']
       }
+    };
+    const githubActionsDispatchMcp = {
+      command: 'node',
+      args: [githubDispatchMcpPath],
+      env: { QUANTDEUS_GITHUB_DISPATCH_TOKEN: githubDispatchToken },
+      toolFilter: { include: ['dispatch_github_workflow'] }
     };
     const playwrightMcp = {
       command: 'npx',
@@ -1467,6 +1526,7 @@ export default async function handler(req, res) {
             github: githubMcp,
             playwright: playwrightMcp,
             wordpress: wordpressMcp,
+            ...(hourlyOffice && githubDispatchToken ? { githubactions: githubActionsDispatchMcp } : {}),
             ...(bingxVstBrokerToken ? { bingxvst: bingxVstMcp } : {})
           })
       : { publicrepo: publicReadMcp };
@@ -1498,7 +1558,7 @@ export default async function handler(req, res) {
       '- https://quantdeus.vercel.app is the reverse-proxy mirror plus API/agent control plane; it is not the canonical public production origin.',
       '- https://quantdeus.github.io is a public mirror; it is not the canonical production origin.',
       '- Native WordPress MCP: https://quantdeus.ru/wp-json/easy-mcp-ai/v1/mcp (free/self-hosted lane; no WPVibe dependency).',
-      '- Hourly/scheduled autonomous lanes are MCP read-only. Do not mutate WordPress from those lanes.',
+      '- Hourly/scheduled autonomous lanes keep GitHub MCP read-only and WordPress read-only. The hourly Seven coordinator has exactly one separate privileged capability: dispatch_github_workflow, backed by a GitHub App token restricted to Actions:write.',
       '- Direct WordPress writes are allowed only in an explicitly owner-authorized trusted task and only when QUANTDEUS_WORDPRESS_MCP_AUTHORIZATION is configured.',
       '- Missing WordPress MCP authentication fails closed for writes; never invent access, secrets or hidden credentials.',
       '- BingX MCP uses simulated VST by default; funded USDT perpetual live mode requires separate prod-live credentials and explicit dual kill-switch configuration. Never silently enable real funds.',
@@ -1506,6 +1566,12 @@ export default async function handler(req, res) {
     ].join('\n') : '';
     const trustedToolContractPrompt = trustedOffice && !smokePhase ? [
       'QUANTDEUS TRUSTED TOOL CONTRACT:',
+      ...(hourlyOffice ? [
+        '- Hourly coordinator GitHub MCP is READ-ONLY. Do not use github__* mutation tools.',
+        '- The only hourly write capability is githubactions__dispatch_github_workflow, and it is available only if the GitHub App installation is configured.',
+        '- Use dispatch_github_workflow at most once per turn; only allowlisted workflows and bounded inputs are accepted. If the tool is absent, do not emulate dispatch with shell, curl, GitHub MCP or another route; report that GitHub App setup is required.',
+        '- Dispatch only when evidence supports a single bounded action. Never dispatch merge/deploy/spending/secrets/security-role changes or unapproved outreach.'
+      ] : []),
       '- Use only tool names that are actually exposed in this OpenClaw turn.',
       '- GitHub reads/writes MUST use the exact github__* MCP tools. Never invent generic tool names such as edit, write, patch, commit, list_pull_requests or media:<url>.',
       '- For repository file mutations use github__create_or_update_file; create a branch first with github__create_branch when the task requires a PR.',
@@ -1518,7 +1584,8 @@ export default async function handler(req, res) {
     await sandbox.writeFiles([
       { path: configPath, content: Buffer.from(JSON.stringify(config)) },
       { path: promptPath, content: Buffer.from(routedPrompt) },
-      { path: publicReadMcpPath, content: Buffer.from(publicReadMcpSource()) }
+      { path: publicReadMcpPath, content: Buffer.from(publicReadMcpSource()) },
+      { path: githubDispatchMcpPath, content: Buffer.from(githubActionsDispatchMcpSource()) }
     ]);
     const runtimeEnv = {
       ...providerRuntimeEnv,
@@ -1538,6 +1605,7 @@ export default async function handler(req, res) {
       bingx_vst_mcp: trustedOffice && Boolean(mcpServers.bingxvst) ? bingxPerpetualStatus().environment : 'off',
       smoke_phase: smokePhase,
       hourly_read_only: hourlyOffice,
+      hourly_dispatch_tool: hourlyOffice && Boolean(githubDispatchToken),
       autonomous_worker: autonomousWorker,
       octet_herald_pr_only: octetHerald,
       github_credential_source: autonomousWorker && executorGithubToken ? 'vercel-executor' : (callerGithubToken ? 'caller' : (executorGithubToken ? 'vercel-fallback' : 'none')),
