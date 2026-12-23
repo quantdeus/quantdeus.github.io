@@ -4,6 +4,7 @@ const crypto=require('crypto');
 const {execFileSync}=require('child_process');
 const {reasonRole,renderRole}=require('./openclaw-role-dialogue');
 const {isEmhComment,skipDialogue}=require('./dialogue-state');
+const {recentIssueComments}=require('./recent-issue-comments');
 const repo=process.env.GITHUB_REPOSITORY, token=process.env.GITHUB_TOKEN;
 const hubIssue=Number(process.env.QUANTDEUS_COORDINATION_HUB_ISSUE||9);
 if(!repo||!token) process.exit(1);
@@ -18,8 +19,7 @@ const normalize=s=>String(s||'').replace(/<!--\s*qd-[^>]+-->/gi,'').replace(/htt
  const now=Date.now();
  const issues=j(['issue','list','--state','open','--limit','200','--json','number,title,labels,updatedAt'])||[];
  const prs=j(['pr','list','--state','open','--limit','100','--json','number,title,isDraft,reviewDecision,updatedAt'])||[];
- const hub=j(['issue','view',String(hubIssue),'--json','comments'])||{comments:[]};
- const comments=hub.comments||[];
+ const comments=recentIssueComments(gh,repo,hubIssue,100);
  const externalComments=comments.filter(c=>!isEmhComment(c));
  const blocked=issues.filter(i=>labels(i).includes('coord:blocked'));
  const staleBlocked=blocked.filter(i=>age(i.updatedAt,now)>=24);
