@@ -50,6 +50,7 @@ test('real Seven script publishes LLM prose once and skips unchanged bot chatter
     require('node:child_process').execFileSync=(cmd,args)=>{
       if(cmd!=='gh') throw Error('unexpected command');
       if(args[0]==='issue'&&args[1]==='list') return JSON.stringify([{number:12,title:'Portal',labels:['coord:task','coord:ready'],url:'https://github.com/test/issues/12'}]);
+      if(args[0]==='api' && String(args[1]||'').includes('/issues/')) { const body=fs.existsSync(dir+'/posted.txt')?fs.readFileSync(dir+'/posted.txt','utf8'):''; return JSON.stringify(body?[{body,created_at:new Date().toISOString(),user:{login:'github-actions[bot]'}}]:[]); }
       if(args[0]==='pr') return '[]';
       if(args[1]==='view') return JSON.stringify({comments:fs.existsSync(dir+'/posted.txt')?[{author:{login:'github-actions[bot]'},body:fs.readFileSync(dir+'/posted.txt','utf8')}]:[]});
       if(args[1]==='comment') {fs.writeFileSync(dir+'/posted.txt',args[args.indexOf('--body')+1]);return '';}
