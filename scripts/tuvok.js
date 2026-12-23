@@ -3,6 +3,7 @@ const { execFileSync } = require('child_process');
 const {issueContext,digest:stateDigest,skipDialogue} = require('./dialogue-state');
 const fs = require('fs');
 const { reasonRole, renderRole } = require('./openclaw-role-dialogue');
+const {recentIssueComments}=require('./recent-issue-comments');
 const repo=process.env.GITHUB_REPOSITORY, token=process.env.GITHUB_TOKEN;
 const hubIssue=Number(process.env.QUANTDEUS_COORDINATION_HUB_ISSUE||9);
 if(!repo||!token) process.exit(1);
@@ -22,7 +23,7 @@ const targetAgent=i=>labels(i).find(x=>x.startsWith('agent:'))?.slice(6)||String
  const context={issue:issueContext(target)};
  const digest=stateDigest(context);
  const marker='<!-- qd-tuvok-digest:'+digest+' -->';
- const thread=j(['issue','view',String(destination),'--json','comments']);
+ const thread={comments:recentIssueComments(gh,repo,destination,100)};
  if(skipDialogue(thread.comments,marker)) return;
  const result=await reasonRole({profile:'tuvok',role:'Tuvok — Logic & Epistemic Integrity Officer',context,repository:repo,protocol:'Audit premises, assumptions, contradictions, uncertainty and falsifiability. Plausibility is not verification. Produce a reasoned judgment, not a checklist template.'});
  fs.writeFileSync('/tmp/quantdeus-tuvok-reasoning.json',JSON.stringify({context,result},null,2));
