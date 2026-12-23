@@ -76,7 +76,7 @@ jobs:
                   'Never dispatch merge/deploy/spending/secrets/security-role changes or unapproved outreach. Never dispatch more than one workflow.',
                   'If no action is justified, do not call the tool and explain why. If dispatch_github_workflow is not exposed, report that GitHub App dispatch setup is missing; do not emulate it.',
                   'Report the selected workflow, evidence, and result. Do not claim completion until the dispatched workflow itself is verified.'
-                ].join('\\n')
+                ].join('\n')
               }],
               metadata: {
                 source: 'quantdeus-hourly-openclaw',
