@@ -728,7 +728,7 @@ export default async function handler(req, res) {
     }
     // Only the signed hourly Seven/Coordinator lane may mint a repository-scoped
     // GitHub App token, and that token is down-scoped to Actions dispatch only.
-    const githubDispatchToken = hourlyOffice ? await mintGitHubActionsDispatchToken() : null;
+    const githubDispatchToken = hourlyOffice && String(req.body?.profile || '') === 'seven-of-nine' ? await mintGitHubActionsDispatchToken() : null;
 
     if (octetHerald) {
       const metadata = req.body?.metadata || {};
@@ -1465,7 +1465,7 @@ export default async function handler(req, res) {
     const githubActionsDispatchMcp = {
       command: 'node',
       args: [githubDispatchMcpPath],
-      env: { QUANTDEUS_GITHUB_DISPATCH_TOKEN: githubDispatchToken },
+      env: { QUANTDEUS_GITHUB_DISPATCH_TOKEN: githubDispatchToken, QUANTDEUS_GITHUB_READ_TOKEN: githubToken },
       toolFilter: { include: ['dispatch_github_workflow'] }
     };
     const playwrightMcp = {
@@ -1700,7 +1700,8 @@ export default async function handler(req, res) {
       'add_issue_comment',
       'create_pull_request',
       'update_issue',
-      'update_pull_request'
+      'update_pull_request',
+      'dispatch_github_workflow'
     ]);
     const normalizedToolName = value => String(value || '').replace(/^github__/, '');
     const hasMutationEvidence = candidate => {
