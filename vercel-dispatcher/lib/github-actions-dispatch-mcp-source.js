@@ -115,5 +115,5 @@ export function githubActionsDispatchMcpSource() {
     "process.stdin.setEncoding('utf8');",
     "process.stdin.on('data', chunk => { buffer += chunk; let nl; while ((nl = buffer.indexOf('\\n')) >= 0) { const line = buffer.slice(0, nl).trim(); buffer = buffer.slice(nl + 1); if (!line) continue; let msg; try { msg = JSON.parse(line); } catch { continue; } Promise.resolve(handle(msg)).catch(error => { if (msg.id !== undefined) reply(msg.id, { error: { code: -32000, message: String(error.message || error).slice(0, 500) } }); }); } });",
     "process.stdin.resume();"
-  ].join('\\n');
+  ].join('\n');
 }
