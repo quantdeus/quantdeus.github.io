@@ -76,6 +76,12 @@ test -s "$ROOT/index.html"
 cp -a "$ROOT/." "$OUT/"
 touch "$OUT/.nojekyll"
 
+# Browsers always request /favicon.ico. wget does not fetch it unless a page
+# links to it, so explicitly mirror the canonical favicon when missing.
+if [[ ! -s "$OUT/favicon.ico" ]]; then
+  curl -fsSL --max-time 20 -o "$OUT/favicon.ico" "$SOURCE/favicon.ico" || true
+fi
+
 # Keep mutations/auth/API actions on canonical WordPress instead of the static mirror.
 python3 - "$OUT" "$SOURCE" <<'PY'
 from pathlib import Path
