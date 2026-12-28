@@ -101,6 +101,14 @@ QuantDeus использует GitHub как источник истины.
 
 ---
 
+## Synthborg Civilization и культурный синтез
+
+Каноническая философско-культурная концепция: [`docs/synthborg-civilization.md`](docs/synthborg-civilization.md).
+
+**Synthborg Civilization = Frutiger Aero = Frutiger Nova = Eco-Futurism = Quantum Consciousness** — единая мировоззренческая связка QuantDeus, выражающая синтез природы, души/сознания и технологий. Здесь знак равенства означает концептуальное и культурное единство, а не научную тождественность терминов. Frutiger Nova выступает эмоциональной и эстетической «душой» Synthborg Civilization; гипотезы квантового сознания, включая Orch-OR, остаются предметом исследования, а не установленным фактом.
+
+---
+
 ## Доктрина постдефицитного будущего
 
 Каноническая доктрина находится в [`coordination/civilization-doctrine.json`](coordination/civilization-doctrine.json).
