@@ -3,54 +3,83 @@
 const office = require('./openclaw-office-client');
 const {turnBudget,turnEvidence} = require('./dialogue-state');
 
-function parseJson(text) {
-  const raw = String(text || '').trim().replace(/^\`\`\`(?:json)?\s*/i, '').replace(/\s*\`\`\`$/, '');
-  try { return JSON.parse(raw); } catch (jsonError) {
-    const tokens = [];
-    const re = /(?:^|[;\r\n]\s*|\s{2,})(SUMMARY|FINDING(?:\s*\d+)?|NEXT(?:_|\s*)STEP)\s*:\s*/gi;
-    let match;
-    while ((match = re.exec(raw))) {
+const FENCED_BLOCK = /^```(?:json)?[ \t]*\r?\n([\s\S]*?)\r?\n```$/i;
+
+function malformed(detail, cause) {
+  const error = new Error('Role output is neither valid JSON nor the required SUMMARY/FINDING/NEXT_STEP protocol: ' + detail);
+  error.code = 'ROLE_DIALOGUE_MALFORMED_OUTPUT';
+  if (cause) error.cause = cause;
+  return error;
+}
+
+// A fenced or raw JSON payload is parsed whole or not at all. Prose around a
+// fence, a truncated fence, or two competing blocks are refused instead of
+// being mined for fragments, because a partial parse looks exactly like a
+// successful one downstream.
+function parseStrictJson(candidate, label) {
+  try {
+    return JSON.parse(candidate);
+  } catch (jsonError) {
+    throw malformed(label + ' is not valid JSON', jsonError);
+  }
+}
+
+function parseLineProtocol(raw) {
+  const tokens = [];
+  const re = /(?:^|[;\r\n]\s*|\s{2,})(SUMMARY|FINDING(?:\s*\d+)?|NEXT(?:_|\s*)STEP)\s*:\s*/gi;
+  let match;
+  while ((match = re.exec(raw))) {
+    tokens.push({
+      label: match[1],
+      valueStart: re.lastIndex,
+      matchStart: match.index
+    });
+  }
+
+  // Some providers flatten the requested line protocol into one line with
+  // single spaces between labels. Fall back to a bounded label scan.
+  if (tokens.length < 3) {
+    tokens.length = 0;
+    const flat = /\b(SUMMARY|FINDING(?:\s*\d+)?|NEXT(?:_|\s*)STEP)\s*:\s*/gi;
+    while ((match = flat.exec(raw))) {
       tokens.push({
         label: match[1],
-        valueStart: re.lastIndex,
+        valueStart: flat.lastIndex,
         matchStart: match.index
       });
     }
-
-    // Some providers flatten the requested line protocol into one line with
-    // single spaces between labels. Fall back to a bounded label scan.
-    if (tokens.length < 3) {
-      tokens.length = 0;
-      const flat = /\b(SUMMARY|FINDING(?:\s*\d+)?|NEXT(?:_|\s*)STEP)\s*:\s*/gi;
-      while ((match = flat.exec(raw))) {
-        tokens.push({
-          label: match[1],
-          valueStart: flat.lastIndex,
-          matchStart: match.index
-        });
-      }
-    }
-
-    const parsed = { summary: '', findings: [], next_step: '' };
-    for (let i = 0; i < tokens.length; i += 1) {
-      const current = tokens[i];
-      const next = tokens[i + 1];
-      const value = raw
-        .slice(current.valueStart, next ? next.matchStart : raw.length)
-        .trim()
-        .replace(/^[;\-–—\s]+|[;\s]+$/g, '');
-      const label = current.label.toUpperCase().replace(/\s+/g, '_');
-      if (label === 'SUMMARY' && !parsed.summary) parsed.summary = value;
-      else if (label.startsWith('FINDING') && value) parsed.findings.push(value);
-      else if ((label === 'NEXT_STEP' || label === 'NEXT__STEP') && !parsed.next_step) parsed.next_step = value;
-    }
-
-    if (parsed.summary && parsed.findings.length && parsed.next_step) return parsed;
-    const error = new Error('Role output is neither valid JSON nor the required SUMMARY/FINDING/NEXT_STEP protocol.');
-    error.code = 'ROLE_DIALOGUE_MALFORMED_OUTPUT';
-    error.cause = jsonError;
-    throw error;
   }
+
+  const parsed = { summary: '', findings: [], next_step: '' };
+  for (let i = 0; i < tokens.length; i += 1) {
+    const current = tokens[i];
+    const next = tokens[i + 1];
+    const value = raw
+      .slice(current.valueStart, next ? next.matchStart : raw.length)
+      .trim()
+      .replace(/^[;\-–—\s]+|[;\s]+$/g, '');
+    const label = current.label.toUpperCase().replace(/\s+/g, '_');
+    if (label === 'SUMMARY' && !parsed.summary) parsed.summary = value;
+    else if (label.startsWith('FINDING') && value) parsed.findings.push(value);
+    else if ((label === 'NEXT_STEP' || label === 'NEXT__STEP') && !parsed.next_step) parsed.next_step = value;
+  }
+
+  if (parsed.summary && parsed.findings.length && parsed.next_step) return parsed;
+  throw malformed('line protocol is incomplete (summary, at least one finding and next_step are all required)');
+}
+
+function parseJson(text) {
+  const raw = String(text === undefined || text === null ? '' : text).trim();
+  if (!raw) throw malformed('output is empty');
+  if (raw.includes('```')) {
+    const fenced = FENCED_BLOCK.exec(raw);
+    if (!fenced) throw malformed('output contains a code fence that is not exactly one complete block spanning the whole output');
+    const body = fenced[1].trim();
+    if (body.startsWith('{') || body.startsWith('[')) return parseStrictJson(body, 'fenced block');
+    return parseLineProtocol(body);
+  }
+  if (raw.startsWith('{') || raw.startsWith('[')) return parseStrictJson(raw, 'model output');
+  return parseLineProtocol(raw);
 }
 
 async function reasonRole({ profile, role, context, protocol, repository, trusted = false, timeoutMs = 100000, client = office }) {
