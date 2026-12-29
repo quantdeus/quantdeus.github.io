@@ -161,3 +161,42 @@ test('Seven coordinator keeps LLM tool-free while direct commands use audited pu
   assert.match(governance,/quantdeus-coordinator\.yml/);
   assert.match(workflow,/startsWith\(github\.event\.comment\.body, '\/seven '\)/);
 });
+
+test('parseJson accepts exactly one complete fenced block spanning the output',()=>{
+  const body='{"summary":"a","findings":["b"],"next_step":"c"}';
+  assert.deepEqual(parseJson('```json\n'+body+'\n```'),{summary:'a',findings:['b'],next_step:'c'});
+  assert.deepEqual(parseJson('```\n'+body+'\n```'),{summary:'a',findings:['b'],next_step:'c'});
+  assert.deepEqual(parseJson(body),{summary:'a',findings:['b'],next_step:'c'});
+  assert.deepEqual(parseJson('```\nSUMMARY: a\nFINDING: b\nNEXT_STEP: c\n```'),{summary:'a',findings:['b'],next_step:'c'});
+});
+
+test('parseJson refuses prose around a fence instead of mining it',()=>{
+  const body='{"summary":"a","findings":["b"],"next_step":"c"}';
+  for(const text of ['Here is the JSON:\n```json\n'+body+'\n```','```json\n'+body+'\n```\nHope this helps.']) {
+    assert.throws(()=>parseJson(text),error=>error.code==='ROLE_DIALOGUE_MALFORMED_OUTPUT');
+  }
+});
+
+test('parseJson refuses truncated and competing fenced blocks',()=>{
+  const good='{"summary":"a","findings":["b"],"next_step":"c"}';
+  for(const text of [
+    '```json\n'+good,
+    '```json\n{"summary":"a"}\n```\n```json\n'+good+'\n```',
+    '```json\n'+good+'\n```\n```'
+  ]) {
+    assert.throws(()=>parseJson(text),error=>error.code==='ROLE_DIALOGUE_MALFORMED_OUTPUT');
+  }
+});
+
+test('parseJson fails closed on JSON-shaped output that does not parse',()=>{
+  for(const text of ['{"summary":"a","findings":["FINDING: missing"],"next_ste','{"summary":"a",}']) {
+    assert.throws(()=>parseJson(text),error=>error.code==='ROLE_DIALOGUE_MALFORMED_OUTPUT');
+  }
+  assert.throws(()=>parseJson(''),error=>error.code==='ROLE_DIALOGUE_MALFORMED_OUTPUT');
+  assert.throws(()=>parseJson(null),error=>error.code==='ROLE_DIALOGUE_MALFORMED_OUTPUT');
+});
+
+test('malformed role output never becomes a valid-looking LLM turn',async()=>{
+  const client={configured:()=>true,isTransientError:()=>false,ask:async()=>({...valid,text:'{"summary":"a","findings":["b"],"next_ste'})};
+  await assert.rejects(reasonRole({...args,client}),error=>error.code==='ROLE_DIALOGUE_MALFORMED_OUTPUT');
+});
