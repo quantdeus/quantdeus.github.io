@@ -410,8 +410,14 @@ test('OpenClaw VST cron is retired while the guarded full-cycle tool remains una
   assert.doesNotMatch(bootstrapSource, /QUANTDEUS_BINGX_VST_BROKER_TOKEN/);
 
   assert.match(openclawSource, /async function retireLegacyVstScheduler/);
-  assert.match(openclawSource, /args: \['automations', 'list', '--all', '--json'\]/);
-  assert.match(openclawSource, /args: \['automations', 'remove', id, '--json'\]/);
+  // The isolated Office process has no Gateway daemon. Retirement must audit
+  // persisted stores read-only and fail closed if a legacy automation remains.
+  assert.match(openclawSource, /const auditScript = String\.raw/);
+  assert.match(openclawSource, /mode=ro/);
+  assert.match(openclawSource, /legacy_json_stores/);
+  assert.match(openclawSource, /openclaw_vst_legacy_job_present/);
+  assert.match(openclawSource, /verification_method: 'read-only-sqlite-and-legacy-json-audit'/);
+  assert.doesNotMatch(openclawSource, /args: \['automations', '(?:list|remove)'/);
   assert.match(openclawSource, /quantdeus-vst-cycle\.cjs/);
   assert.match(openclawSource, /runtime_maintenance: \{ vst_scheduler_retirement: vstSchedulerRetirement \}/);
   // This ordering is the safety boundary: retirement must finish before any model/tool turn.
