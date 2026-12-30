@@ -1,0 +1,60 @@
+name: QuantDeus Warp Research Daily 🖖
+run-name: "Daily Warp Research — Issue #727"
+
+on:
+  schedule:
+    # Daily 12:37 UTC (15:37 Moscow time).
+    - cron: '37 12 * * *'
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  issues: read
+
+concurrency:
+  group: quantdeus-warp-research-daily
+  cancel-in-progress: false
+
+jobs:
+  dispatch-space-research:
+    if: github.repository == 'quantdeus/quantdeus.github.io' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check research task is still actionable
+        id: gate
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          issue="$(gh issue view 727 --repo "$GITHUB_REPOSITORY" --json state,labels)"
+          state="$(jq -r '.state' <<<"$issue")"
+          labels="$(jq -r '[.labels[].name] | join(",")' <<<"$issue")"
+          if [[ "$state" != "OPEN" ]]; then
+            echo "dispatch=false" >> "$GITHUB_OUTPUT"
+            echo "Issue #727 is not open; daily research dispatch skipped."
+            exit 0
+          fi
+          if jq -e '[.labels[].name] | any(. == "coord:blocked" or . == "squad-b:blocked" or . == "squad-b:review")' <<<"$issue" >/dev/null; then
+            echo "dispatch=false" >> "$GITHUB_OUTPUT"
+            echo "Issue #727 is blocked or awaiting review; daily research dispatch skipped."
+            exit 0
+          fi
+          echo "dispatch=true" >> "$GITHUB_OUTPUT"
+          echo "Issue #727 remains actionable. Labels: $labels"
+
+      - name: Wake the Space research agent on Issue #727
+        if: steps.gate.outputs.dispatch == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh workflow run agent-role-cron.yml \
+            --repo "$GITHUB_REPOSITORY" \
+            --ref main \
+            -f agent_id=space \
+            -f issue_number=727 \
+            -f openrouter_mode=free
+          echo "Dispatched the registered Space role agent for Issue #727."
